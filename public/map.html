@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Live map of published Penang LRT construction announcements.">
+    <title>Live Map | myLRT</title>
+
+    <link rel="icon" type="image/png" href="images/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/map.css">
+</head>
+<body class="live-map-body">
+    <a class="skip-link" href="#main">Skip to main content</a>
+    <div id="site-navbar" data-variant="public" data-active="map"></div>
+
+    <main id="main" class="live-map-page">
+        <header class="live-map-header container-fluid">
+            <div>
+                <h1>Live construction map</h1>
+                <p>Every published construction announcement in Penang. Hover over a pin for a preview, and select it to read the full announcement.</p>
+            </div>
+        </header>
+
+        <div class="live-map-layout">
+            <!-- Sidebar: filters, legend and a list of the pins (also the keyboard/screen-reader friendly view) -->
+            <aside class="live-map-sidebar" aria-label="Map filters and announcement list">
+                <div class="row g-2">
+                    <div class="col-6 col-lg-12">
+                        <label class="form-label small fw-semibold" for="mapTypeFilter">Type</label>
+                        <select class="form-select form-select-sm" id="mapTypeFilter">
+                            <option value="ALL">All types</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-lg-12">
+                        <label class="form-label small fw-semibold" for="mapTimingFilter">Period</label>
+                        <select class="form-select form-select-sm" id="mapTimingFilter">
+                            <option value="ALL">Any period</option>
+                            <option value="active">Active now</option>
+                            <option value="upcoming">Upcoming</option>
+                            <option value="ended">Ended</option>
+                        </select>
+                    </div>
+                </div>
+
+                <details class="map-legend" open>
+                    <summary>Legend</summary>
+                    <ul id="mapLegend"></ul>
+                </details>
+
+                <p class="map-count" id="mapCount" aria-live="polite"></p>
+                <ul class="map-list" id="mapList"></ul>
+                <p class="small text-muted mb-0" id="mapUnmapped" hidden></p>
+            </aside>
+
+            <div class="live-map-frame">
+                <div id="liveMap" class="live-map" aria-label="Map of announcement locations in Penang"></div>
+                <div class="map-overlay" id="mapOverlay" role="status"></div>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+    <script type="module" src="js/core/navbar.js"></script>
+    <script type="module" src="js/pages/map.js"></script>
+</body>
+</html>

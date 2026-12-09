@@ -1,0 +1,25 @@
+# NEW: Render "Blueprint" - tells Render how to build and run myLRT.
+# Render reads this file when you choose  New -> Blueprint  and pick this GitHub repository.
+# Secrets are NOT written here: "sync: false" makes Render ask you for them in its dashboard.
+services:
+  - type: web
+    name: mylrt
+    runtime: node
+    plan: free
+    region: singapore          # same region as Supabase (ap-southeast-1) = faster database calls
+    buildCommand: npm ci       # installs exactly the versions in package-lock.json
+    startCommand: npm start
+    healthCheckPath: /healthz  # Render checks this page answers "ok" before sending visitors
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true    # Render makes a long random secret for you
+      - key: SUPABASE_BUCKET
+        value: announcement-images
+      - key: DATABASE_URL      # the Session pooler link from Supabase (with your password)
+        sync: false
+      - key: SUPABASE_URL      # https://<project>.supabase.co
+        sync: false
+      - key: SUPABASE_SECRET_KEY  # the sb_secret_... key
+        sync: false

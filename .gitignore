@@ -1,0 +1,16 @@
+# Installed packages (re-created with "npm install")
+node_modules/
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# Photos saved locally during development
+uploads/
+
+# System / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+*.log

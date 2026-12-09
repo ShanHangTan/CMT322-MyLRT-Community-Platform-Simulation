@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Admin announcement publishing page for the myLRT community platform.">
+    <title>myLRT Admin - Announcement Management</title>
+
+    <link rel="icon" type="image/png" href="images/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/map.css">
+    <link rel="stylesheet" href="css/admin-announcement.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <!-- Admin navbar. data-require-role="admin" sends anyone else away (the server must also check). -->
+    <div id="site-navbar" data-variant="admin" data-active="announcements" data-require-role="admin"></div>
+
+    <main id="main" class="container admin-main py-5">
+        <div class="page-heading d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+            <div>
+                <div class="eyebrow"><i class="bi bi-megaphone-fill me-2" aria-hidden="true"></i>Construction Information &amp; Announcement Management</div>
+                <h1 class="h2 fw-bold mb-2" id="pageTitle">Create an announcement</h1>
+                <p class="text-muted mb-0">Publish clear construction updates to keep residents and commuters informed.</p>
+            </div>
+            <span class="role-chip"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Authorised administrator</span>
+        </div>
+
+        <!-- Shown only while the mock backend is in use (see js/core/config.js) -->
+        <div class="prototype-notice alert d-flex align-items-start gap-2 mb-4" role="note" id="mockNotice" hidden>
+            <i class="bi bi-info-circle-fill mt-1" aria-hidden="true"></i>
+            <div><strong>Demo mode:</strong> announcements are saved in this browser only until the Express + Supabase backend is connected.</div>
+        </div>
+
+        <div class="row g-4 align-items-start">
+            <div class="col-lg-8">
+                <section class="admin-card p-4 p-md-5" aria-labelledby="form-title">
+                    <div class="card-heading d-flex justify-content-between align-items-start gap-3 mb-4">
+                        <div>
+                            <h2 class="h5 fw-bold mb-1" id="form-title">Announcement details</h2>
+                            <p class="small text-muted mb-0" id="formDescription">Complete the required fields before publishing.</p>
+                        </div>
+                        <span class="status-pill status-draft" id="currentStatus"><i class="bi bi-pencil-square me-1" aria-hidden="true"></i>DRAFT</span>
+                    </div>
+
+                    <div class="edit-mode-banner mb-4" id="editingNoticeBanner" role="status" hidden>
+                        <div>
+                            <strong><i class="bi bi-pencil-square me-2" aria-hidden="true"></i>Editing announcement</strong>
+                            <p class="mb-0 small" id="editingNoticeLabel">Changes will update the existing record.</p>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="cancelEditBtn">Cancel editing</button>
+                    </div>
+
+                    <!-- Error from the server (e.g. validation) -->
+                    <div class="alert alert-danger" id="formError" role="alert" hidden></div>
+
+                    <form id="announcementForm" novalidate>
+                        <!-- 1. Basic information -->
+                        <div class="form-section">
+                            <h3 class="section-title"><span class="section-number">1</span> Basic information</h3>
+                            <div class="mb-3">
+                                <label for="noticeTitle" class="form-label">Announcement title <span class="required-mark">*</span></label>
+                                <input type="text" class="form-control" id="noticeTitle" name="title" maxlength="150" required
+                                       placeholder="e.g. Temporary Lane Closure Near Komtar">
+                                <div class="form-text">Use a short, specific title that tells the public what the update is about.</div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-7">
+                                    <label for="noticeType" class="form-label">Announcement type <span class="required-mark">*</span></label>
+                                    <select class="form-select" id="noticeType" name="noticeType" required>
+                                        <option value="" selected disabled>Select announcement type...</option>
+                                        <!-- options added from NOTICE_TYPES in js/core/format.js -->
+                                    </select>
+                                </div>
+                                <div class="col-md-5">
+                                    <label for="noticePriority" class="form-label">Priority level</label>
+                                    <select class="form-select" id="noticePriority" name="priority">
+                                        <option value="LOW">Low</option>
+                                        <option value="MEDIUM" selected>Medium</option>
+                                        <option value="HIGH">High</option>
+                                        <option value="CRITICAL">Critical</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mt-3 status-select-block">
+                                <label for="noticeStatus" class="form-label">Publication status <span class="required-mark">*</span></label>
+                                <select class="form-select" id="noticeStatus" name="status">
+                                    <option value="DRAFT" selected>DRAFT — Save for later</option>
+                                    <option value="PUBLISHED">PUBLISHED — Visible on the public website</option>
+                                    <option value="ARCHIVED">ARCHIVED — Hide from the public website</option>
+                                </select>
+                                <div class="form-text" id="statusHelp"></div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Location (NEW: replaces the free-text "affected area" field) -->
+                        <div class="form-section">
+                            <h3 class="section-title"><span class="section-number">2</span> Location on the map</h3>
+
+                            <label for="locationSearch" class="form-label">Find a road or landmark <span class="optional-text">(optional)</span></label>
+                            <div class="input-group mb-2">
+                                <input type="search" class="form-control" id="locationSearch" placeholder="e.g. Jalan Anson, Komtar, USM" autocomplete="off">
+                                <button type="button" class="btn btn-outline-primary" id="locationSearchBtn"><i class="bi bi-search me-1" aria-hidden="true"></i>Search</button>
+                            </div>
+                            <div class="list-group location-results mb-2" id="locationResults"></div>
+
+                            <div id="locationMap" class="location-map" aria-label="Map for choosing the announcement location"></div>
+                            <p class="location-status" id="locationStatus" aria-live="polite"></p>
+
+                            <input type="hidden" id="latitude" name="latitude">
+                            <input type="hidden" id="longitude" name="longitude">
+
+                            <label for="affectedArea" class="form-label">Detected address <span class="required-mark">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i></span>
+                                <input type="text" class="form-control" id="affectedArea" name="affectedArea" maxlength="200" readonly
+                                       placeholder="Drop a pin on the map">
+                                <button type="button" class="btn btn-outline-secondary" id="editAddressBtn" hidden>Edit address</button>
+                                <button type="button" class="btn btn-outline-danger" id="clearPinBtn" hidden>Remove pin</button>
+                            </div>
+                            <div class="form-text">The address is filled in automatically from the pin and is shown to the public.</div>
+                        </div>
+
+                        <!-- 3. Image -->
+                        <div class="form-section">
+                            <h3 class="section-title"><span class="section-number">3</span> Announcement image</h3>
+                            <label for="noticePhoto" class="form-label">Upload photo <span class="optional-text">(Optional)</span></label>
+                            <input class="form-control" type="file" id="noticePhoto" name="photo" accept="image/png,image/jpeg,image/webp">
+                            <div class="form-text">PNG, JPG or WebP, maximum 1 MB. Without a photo, the public page shows a placeholder.</div>
+
+                            <div class="photo-preview-wrap mt-3">
+                                <div id="photoPlaceholder" class="photo-placeholder">
+                                    <i class="bi bi-image" aria-hidden="true"></i>
+                                    <span>No photo uploaded</span>
+                                </div>
+                                <img id="photoPreview" class="photo-preview" alt="Announcement photo preview" hidden>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-danger mt-2" id="removePhotoBtn" hidden>
+                                <i class="bi bi-trash me-1" aria-hidden="true"></i>Remove photo
+                            </button>
+                        </div>
+
+                        <!-- 4. Dates -->
+                        <div class="form-section">
+                            <h3 class="section-title"><span class="section-number">4</span> Publication date and time</h3>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="publishedDate" class="form-label">Announcement date <span class="required-mark">*</span></label>
+                                    <input type="date" class="form-control" id="publishedDate" name="publishedDate" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="publishedTime" class="form-label">Announcement time <span class="required-mark">*</span></label>
+                                    <input type="time" class="form-control" id="publishedTime" name="publishedTime" required>
+                                </div>
+                            </div>
+                            <div class="form-text">Malaysia time (GMT+8). A published announcement only becomes visible to the public from this date and time.</div>
+
+                            <div class="schedule-box mt-4">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <i class="bi bi-calendar-range" aria-hidden="true"></i>
+                                    <strong>Construction / disruption period</strong>
+                                    <span class="optional-text">(Optional)</span>
+                                </div>
+                                <p class="small text-muted mb-3">Complete all four fields when the announcement refers to a specific work period. Leave all four blank if not applicable.</p>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label for="startDate" class="form-label">Starts on</label>
+                                        <input type="date" class="form-control" id="startDate" name="startDate">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="startTime" class="form-label">Start time</label>
+                                        <input type="time" class="form-control" id="startTime" name="startTime">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="endDate" class="form-label">Ends on</label>
+                                        <input type="date" class="form-control" id="endDate" name="endDate">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="endTime" class="form-label">End time</label>
+                                        <input type="time" class="form-control" id="endTime" name="endTime">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5. Public information -->
+                        <div class="form-section">
+                            <h3 class="section-title"><span class="section-number">5</span> Information for the public</h3>
+                            <div class="mb-3">
+                                <label for="noticeDescription" class="form-label">Announcement details <span class="required-mark">*</span></label>
+                                <textarea class="form-control" id="noticeDescription" name="description" rows="5" maxlength="2000" required
+                                          placeholder="Example: Construction work will take place along a section of Jalan Macalister. One lane will be temporarily closed to allow equipment and materials to be moved safely."></textarea>
+                                <div class="form-text">Explain what is happening, where it is happening, why it is necessary and who may be affected.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="noticeHighlight" class="form-label">Key highlights <span class="required-mark">*</span></label>
+                                <!-- The placeholder uses real line breaks (&#10;) instead of the literal "\n" shown before -->
+                                <textarea class="form-control" id="noticeHighlight" name="highlight" rows="3" maxlength="800" required
+                                          placeholder="Example:&#10;• One lane will be closed.&#10;• Work is scheduled from 10:00 PM to 5:00 AM.&#10;• Traffic delays may occur near the work area."></textarea>
+                                <div class="form-text">One point per line. Summarise what residents and commuters should notice.</div>
+                            </div>
+
+                            <div>
+                                <label for="noticeAdvice" class="form-label">Advice / recommended actions <span class="required-mark">*</span></label>
+                                <textarea class="form-control" id="noticeAdvice" name="advice" rows="3" maxlength="800" required
+                                          placeholder="Example: Motorists are advised to follow temporary traffic signs, allow extra travel time and consider using an alternative route."></textarea>
+                                <div class="form-text">Tell the public what they should do to stay safe or reduce disruption.</div>
+                            </div>
+                        </div>
+
+                        <div class="publish-footer mt-4 pt-4">
+                            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                                <p class="small text-muted mb-0">
+                                    <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+                                    Drafts only need a title. Published and archived notices need every required field and a map pin.
+                                </p>
+                                <button type="submit" class="btn btn-primary publish-btn" id="publishBtn">
+                                    <i class="bi bi-save me-2" aria-hidden="true"></i>Save as Draft
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </section>
+            </div>
+
+            <aside class="col-lg-4">
+                <section class="side-card p-4 mb-4">
+                    <div class="side-icon"><i class="bi bi-lightbulb" aria-hidden="true"></i></div>
+                    <h2 class="h6 fw-bold mt-3">Writing a clear announcement</h2>
+                    <p class="small text-muted">Keep the information factual, specific and easy to understand.</p>
+                    <div class="writing-guide">
+                        <strong><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Location</strong>
+                        <p>Drop the pin where the work happens. The public live map uses this pin.</p>
+                    </div>
+                    <div class="writing-guide">
+                        <strong><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Details</strong>
+                        <p>State what is happening, where it is happening and the reason for the work.</p>
+                    </div>
+                    <div class="writing-guide">
+                        <strong><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Highlights</strong>
+                        <p>List the main disruption, affected time and important access changes.</p>
+                    </div>
+                    <div class="writing-guide mb-0">
+                        <strong><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>Advice</strong>
+                        <p>Give practical instructions, such as using a signed detour or allowing extra travel time.</p>
+                    </div>
+                </section>
+
+                <section class="side-card p-4">
+                    <h2 class="h6 fw-bold mb-3">Publication status</h2>
+                    <div class="status-explain"><span class="status-dot dot-draft"></span><div><strong>DRAFT</strong><p>Saved for administrator review. Not visible on the public dashboard or map.</p></div></div>
+                    <div class="status-explain"><span class="status-dot dot-published"></span><div><strong>PUBLISHED</strong><p>Visible to everyone on the dashboard, details page and live map.</p></div></div>
+                    <div class="status-explain mb-0"><span class="status-dot dot-archived"></span><div><strong>ARCHIVED</strong><p>Kept for reference but hidden from the public. Archived records remain available in the admin library.</p></div></div>
+                </section>
+            </aside>
+        </div>
+
+        <!-- Announcement library -->
+        <section class="admin-card p-4 mt-4" aria-labelledby="library-title">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h2 class="h5 fw-bold mb-1" id="library-title">Announcement library</h2>
+                    <p class="small text-muted mb-0">View, filter and edit drafts, published and archived announcements.</p>
+                </div>
+                <!-- CHANGED: the status filter moved into the new filter toolbar below; only Refresh stays here -->
+                <button type="button" class="btn btn-sm btn-outline-secondary align-self-md-center" id="refreshListBtn">
+                    <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Refresh
+                </button>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-6 col-lg-3"><div class="library-stat"><span>Total announcements</span><strong id="totalCount">0</strong></div></div>
+                <div class="col-6 col-lg-3"><div class="library-stat draft-stat"><span>Drafts</span><strong id="draftCount">0</strong></div></div>
+                <div class="col-6 col-lg-3"><div class="library-stat published-stat"><span>Published</span><strong id="publishedCount">0</strong></div></div>
+                <div class="col-6 col-lg-3"><div class="library-stat archived-stat"><span>Archived</span><strong id="archivedCount">0</strong></div></div>
+            </div>
+
+            <!-- NEW: library filters (search, type, period, status). Same idea as the dashboard toolbar.
+                 The filtering itself happens in js/pages/admin-announcement.js (matchesLibraryFilters). -->
+            <div class="library-toolbar mb-2">
+                <div class="library-search">
+                    <label class="visually-hidden" for="librarySearch">Search the library</label>
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <input type="search" class="form-control form-control-sm" id="librarySearch" placeholder="Search by title, address or type..." autocomplete="off">
+                </div>
+                <div>
+                    <label class="visually-hidden" for="libraryTypeFilter">Filter by type</label>
+                    <select class="form-select form-select-sm" id="libraryTypeFilter">
+                        <option value="ALL">All types</option>
+                        <!-- type options are added by js/pages/admin-announcement.js -->
+                    </select>
+                </div>
+                <div>
+                    <label class="visually-hidden" for="libraryTimingFilter">Filter by construction period</label>
+                    <select class="form-select form-select-sm" id="libraryTimingFilter">
+                        <option value="ALL">Any period</option>
+                        <option value="active">Active now</option>
+                        <option value="upcoming">Upcoming</option>
+                        <option value="ended">Ended</option>
+                        <option value="none">No period set</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="visually-hidden" for="statusFilter">Filter by status</label>
+                    <select class="form-select form-select-sm" id="statusFilter">
+                        <option value="ALL">All statuses</option>
+                        <option value="DRAFT">Drafts</option>
+                        <option value="PUBLISHED">Published</option>
+                        <option value="ARCHIVED">Archived</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="clearLibraryFiltersBtn">
+                    <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Clear
+                </button>
+            </div>
+            <!-- NEW: "Showing X of Y" line; aria-live makes screen readers announce the new count -->
+            <p class="small text-muted mb-3" id="libraryCount" aria-live="polite"></p>
+            <!-- END NEW: library filters -->
+
+            <div class="table-responsive">
+                <table class="table align-middle admin-table mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Announcement</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Publication date / time</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="announcementLibraryBody"></tbody>
+                </table>
+            </div>
+            <p class="small text-muted mt-3 mb-0">
+                <i class="bi bi-info-circle me-1" aria-hidden="true"></i>Drafts and archived notices stay in this admin library. Only published announcements appear on the public dashboard and live map.
+            </p>
+        </section>
+
+        <footer class="admin-footer text-center mt-5">&copy; 2026 myLRT · All Rights Reserved</footer>
+    </main>
+
+    <!-- Confirmation modal. Both the X and Got It button close the modal. -->
+    <div class="modal fade" id="publishSuccessModal" tabindex="-1" aria-labelledby="publishSuccessTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content success-modal">
+                <div class="modal-header border-0 pb-0">
+                    <div class="success-icon"><i class="bi bi-check-lg" aria-hidden="true"></i></div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-center px-4 pt-2 pb-4">
+                    <h2 class="h4 fw-bold mb-2" id="publishSuccessTitle">Announcement saved</h2>
+                    <p class="text-muted mb-4" id="publishSuccessMessage"></p>
+                    <button type="button" class="btn btn-primary px-5" data-bs-dismiss="modal">Got It</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+    <script type="module" src="js/core/navbar.js"></script>
+    <script type="module" src="js/pages/admin-announcement.js"></script>
+</body>
+</html>

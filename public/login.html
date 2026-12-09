@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Log In | myLRT</title>
+
+    <link rel="icon" type="image/png" href="images/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="auth-page">
+    <main class="auth-card card shadow-sm border-0 auth-card--login">
+        <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <a href="dashboard.html"><img src="images/logo.png" alt="myLRT home" width="72" height="72" class="mb-3 auth-logo"></a>
+                <h1 class="h4 fw-bold mb-1">Welcome back</h1>
+                <p class="text-muted small mb-0">Log in to submit feedback, track your tickets or manage the platform.</p>
+            </div>
+
+            <!-- Messages: signed out, session expired, login errors -->
+            <div class="alert alert-success small" id="loginInfo" role="status" hidden></div>
+            <div class="alert alert-danger small" id="loginError" role="alert" hidden></div>
+
+            <form id="loginForm" novalidate>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email address</label>
+                    <input type="email" class="form-control" id="email" name="email" autocomplete="username" required maxlength="254" placeholder="name@example.com">
+                    <div class="invalid-feedback">Please enter a valid email address.</div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-group has-validation">
+                        <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required maxlength="128" placeholder="Your password">
+                        <button type="button" class="btn btn-outline-secondary password-toggle" data-target="password" aria-label="Show password" aria-pressed="false">
+                            <i class="bi bi-eye" aria-hidden="true"></i>
+                        </button>
+                        <div class="invalid-feedback">Please enter your password.</div>
+                    </div>
+                    <!-- NEW: forgot password (security question) -->
+                    <div class="text-end mt-2">
+                        <a href="forgot-password.html" class="small auth-link" id="forgotLink">Forgot password?</a>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-3">
+                    <button type="submit" class="btn btn-primary btn-lg" id="loginBtn">Log In</button>
+                    <a href="dashboard.html" class="btn btn-outline-secondary">Continue as public visitor</a>
+                </div>
+            </form>
+
+            <!-- Demo accounts: only shown while the mock backend is active (js/core/config.js) -->
+            <div class="demo-accounts mt-4" id="demoAccounts" hidden>
+                <strong><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Demo accounts</strong>
+                <ul class="mb-0" id="demoAccountList"></ul>
+            </div>
+
+            <div class="text-center mt-4 pt-3 border-top">
+                <p class="small text-muted mb-0">Need to report an issue? <a href="register.html" class="fw-bold auth-link">Register an account</a></p>
+            </div>
+        </div>
+    </main>
+
+    <script type="module" src="js/pages/login.js"></script>
+</body>
+</html>

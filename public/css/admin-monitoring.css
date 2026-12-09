@@ -1,0 +1,80 @@
+/* The CSS Styles for Admin Monitoring pages. Some admin styles used admin-monitoring.html are from admin.css */
+* { box-sizing: border-box; }
+body { line-height: 1.5; }
+.wrap { width: min(1120px, 92%); margin: 0 auto; }
+
+main.wrap { padding-top: 2.5rem; }
+.page-heading { margin-bottom: 1.5rem; }
+.page-heading h1 { font-size: 2rem; font-weight: 800; margin: 0 0 .4rem; }
+.page-heading p { margin: 0 0 .65rem; color: #526575; }
+main a { color: var(--primary-navy); text-decoration: underline; }
+.admin-card { min-width: 0; padding: 1.5rem; }
+.admin-card h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--primary-navy);
+    margin: 0 0 1.15rem;
+}
+.admin-footer { padding: 2.2rem 1rem; text-align: center; color: #586a7b; }
+
+.stat-grid, .overview-layout, .detail-layout, .field-pair { display: grid; gap: 1rem; }
+.stat-grid { grid-template-columns: repeat(4, 1fr); margin: 0 0 1.5rem; }
+.stat {
+    padding: 1.1rem 1.35rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+.stat dt { font-size: .9rem; font-weight: 600; }
+.stat dd { font-size: 2.1rem; font-weight: 700; line-height: 1.2; margin: .35rem 0 0; }
+.stat-total { color: white; background: var(--primary-navy); border-bottom: 4px solid var(--accent-yellow); }
+
+.overview-layout { grid-template-columns: 2fr 1fr; align-items: start; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: .75rem .65rem; vertical-align: top; }
+th { background: var(--bg-light); color: #4b6072; font-size: .78rem; }
+.reference, .issue, .location { display: block; }
+.reference { font: .8rem monospace; color: #526575; margin: .1rem 0 .3rem; }
+.location { color: #526575; margin: .15rem 0 .55rem; }
+.review-link { font-weight: 600; }
+.ticket-badge {
+    display: inline-block;
+    color: var(--navy-dark);
+    background: #eaf2f9;
+    padding: .2rem .65rem;
+    border-radius: 1rem;
+    font-size: .8rem;
+    font-weight: 600;
+}
+.ticket-badge[data-status="Under Review"] { color: #695000; background: #fff0bc; }
+.ticket-badge[data-status="Resolved"] { color: #185b3b; background: #dbf2e6; }
+.category-list, .details-list { margin: 0; }
+.category-list div { display: flex; justify-content: space-between; gap: .5rem; padding: .55rem 0; }
+.category-list div + div { border-top: 1px solid var(--border); }
+.category-list dt { font-weight: 500; }
+.category-list dd { margin: 0; color: var(--navy-dark); font-weight: 700; }
+
+.detail-layout { grid-template-columns: 1fr 2fr; align-items: start; }
+.details-list dt, form label { display: block; font-size: .9rem; font-weight: 600; margin: 0 0 .35rem; }
+.details-list dd { margin: 0 0 1.1rem; }
+.details-list dd:last-child { margin: 0; }
+.field-pair { grid-template-columns: 1fr 1fr; margin-bottom: 1.25rem; }
+.form-select, .form-control { display: block; width: 100%; font-family: inherit; border: 1px solid #a7b6c4; }
+.field-hint { font-size: .85rem; color: #526575; margin: .45rem 0 1.25rem; }
+.save-button { color: white; font-size: .95rem; font-family: inherit; cursor: pointer; border-style: solid; }
+#save-message { margin: .75rem 0 0; font-weight: 600; }
+#save-message:empty { margin: 0; }
+:focus-visible { outline: 3px solid #bc7900; outline-offset: 2px; }
+
+@media (max-width: 800px) {
+    .overview-layout, .detail-layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+    main.wrap { padding-top: 1.5rem; }
+    .page-heading h1 { font-size: 1.65rem; }
+    .stat-grid { grid-template-columns: 1fr 1fr; gap: .6rem; }
+    .stat { padding: .8rem 1rem; }
+    .field-pair { grid-template-columns: 1fr; }
+    th, td { padding: .55rem .3rem; }
+}

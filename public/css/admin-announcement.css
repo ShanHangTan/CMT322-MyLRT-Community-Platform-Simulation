@@ -1,0 +1,376 @@
+/* =========================================================
+   myLRT Admin - Announcement Management page only
+   Shared admin styles are in admin.css; pins/maps in map.css.
+   ========================================================= */
+
+.edit-mode-banner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid #C9DCEF;
+    border-left: 4px solid var(--primary-navy);
+    border-radius: 10px;
+    background: #F0F6FC;
+    color: #294B6B;
+}
+
+.edit-mode-banner[hidden] {
+    display: none;
+}
+
+.edit-mode-banner strong {
+    display: block;
+    margin-bottom: 0.2rem;
+}
+
+.form-section + .form-section {
+    margin-top: 2rem;
+    padding-top: 1.8rem;
+    border-top: 1px solid #EEF1F4;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0 0 1.2rem;
+    color: var(--text-dark);
+    font-family: 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.section-number {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: var(--primary-navy);
+    color: #FFFFFF;
+    font-size: 0.78rem;
+}
+
+/* Publication status selector */
+.status-select-block {
+    padding: 1rem;
+    border: 1px solid #DCE6EF;
+    border-radius: 12px;
+    background: #F7FAFD;
+}
+
+.status-select-block .form-label {
+    color: var(--primary-navy);
+    font-weight: 700;
+}
+
+.status-select-block .form-select {
+    border-color: #C9D7E4;
+    background-color: #FFFFFF;
+}
+
+.status-select-block .form-text {
+    margin-top: 0.5rem;
+}
+
+/* ---------- NEW: location picker ---------- */
+.location-map {
+    height: 340px;
+    overflow: hidden;
+    border: 1px solid #D9E0E8;
+    border-radius: 12px;
+    background: #E8EEF3;
+    cursor: crosshair;
+}
+
+.location-map .leaflet-marker-draggable {
+    cursor: move;
+}
+
+.location-results {
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.location-results:empty {
+    display: none;
+}
+
+.location-status {
+    min-height: 1.4rem;
+    margin: 0.5rem 0 1rem;
+    color: #546272;
+    font-size: 0.8rem;
+}
+
+.location-status::before {
+    font-family: 'bootstrap-icons';
+    margin-right: 0.35rem;
+    content: "\F431"; /* info-circle */
+}
+
+.location-status[data-kind="success"] { color: #067647; }
+.location-status[data-kind="success"]::before { content: "\F26A"; } /* check-circle-fill */
+.location-status[data-kind="warning"] { color: #93370D; }
+.location-status[data-kind="warning"]::before { content: "\F33A"; } /* exclamation-triangle-fill */
+.location-status[data-kind="error"] { color: #B42318; font-weight: 600; }
+.location-status[data-kind="error"]::before { content: "\F622"; } /* x-circle-fill */
+
+/* ---------- Photo ---------- */
+.photo-preview-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 190px;
+    overflow: hidden;
+    border: 1px dashed #CBD5E1;
+    border-radius: 12px;
+    background: #F4F7FA;
+}
+
+.photo-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: #8291A2;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.photo-placeholder[hidden],
+.photo-preview[hidden] {
+    display: none;
+}
+
+.photo-placeholder i {
+    font-size: 2.4rem;
+}
+
+.photo-preview {
+    display: block;
+    max-width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+}
+
+/* ---------- Dates ---------- */
+.schedule-box {
+    padding: 1rem;
+    border: 1px solid #E4EAF0;
+    border-radius: 12px;
+    background: #F8FAFC;
+}
+
+.schedule-box > div:first-child > i {
+    color: var(--primary-navy);
+}
+
+/* ---------- Save button ---------- */
+.publish-footer {
+    border-top: 1px solid #EEF1F4;
+}
+
+.publish-btn {
+    min-width: 205px;
+}
+
+.publish-btn.archive-action {
+    border-color: #596574;
+    background: #596574;
+}
+
+.publish-btn.archive-action:hover,
+.publish-btn.archive-action:focus {
+    border-color: #414B57;
+    background: #414B57;
+}
+
+/* ---------- Side guidance ---------- */
+.side-card {
+    margin-top: 0.1rem;
+}
+
+.side-icon {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #FFF4D6;
+    color: #A87300;
+    font-size: 1.2rem;
+}
+
+.writing-guide {
+    padding: 0.85rem 0;
+    border-top: 1px solid #EEF1F4;
+}
+
+.writing-guide strong {
+    color: #31516F;
+    font-size: 0.82rem;
+}
+
+.writing-guide strong i {
+    color: #238452;
+}
+
+.writing-guide p {
+    margin: 0.35rem 0 0;
+    color: #687484;
+    font-size: 0.79rem;
+    line-height: 1.55;
+}
+
+.status-explain {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid #EEF1F4;
+}
+
+.status-explain strong {
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+}
+
+.status-explain p {
+    margin: 0.2rem 0 0;
+    color: #77818D;
+    font-size: 0.76rem;
+    line-height: 1.45;
+}
+
+.status-dot {
+    flex: 0 0 auto;
+    width: 9px;
+    height: 9px;
+    margin-top: 0.32rem;
+    border-radius: 50%;
+}
+
+.dot-draft { background: #D79C18; }
+.dot-published { background: #23965D; }
+.dot-archived { background: #87919C; }
+
+/* ---------- Library ---------- */
+/* (REMOVED: .library-filter - the status dropdown now lives in .library-toolbar, see the end of this file) */
+
+.library-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-height: 82px;
+    padding: 0.85rem 1rem;
+    border: 1px solid #E4EAF0;
+    border-radius: 12px;
+    background: #F8FAFC;
+}
+
+.library-stat span {
+    color: #687484;
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.library-stat strong {
+    color: var(--primary-navy);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 1.55rem;
+    line-height: 1.2;
+}
+
+.draft-stat { background: #FFFAED; }
+.draft-stat strong { color: #946A0C; }
+.published-stat { background: #EFF9F3; }
+.published-stat strong { color: #17633D; }
+.archived-stat { background: #F0F2F5; }
+.archived-stat strong { color: #596574; }
+
+.announcement-row-title {
+    max-width: 260px;
+    color: #26384B;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 767.98px) {
+    .publish-btn {
+        min-width: 0;
+    }
+
+    .edit-mode-banner {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .location-map {
+        height: 280px;
+    }
+}
+
+/* ---------- NEW: library filters toolbar (admin-announcement.html) ----------
+   Desktop: one row -> [ search (takes the spare width) | type | period | status | Clear ]
+   Tablet: two rows, phone: everything stacked (see the media queries below). */
+.library-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px 150px 150px auto;
+    gap: 0.6rem;
+    padding: 0.85rem;
+    border: 1px solid #E4EAF0;
+    border-radius: 12px;
+    background: #FAFBFD;
+}
+
+/* Magnifying-glass icon sitting inside the search box */
+.library-search {
+    position: relative;
+}
+
+.library-search i {
+    position: absolute;
+    top: 50%;
+    left: 0.75rem;
+    color: #8A94A3;
+    transform: translateY(-50%);
+    pointer-events: none; /* clicks go through the icon to the input */
+}
+
+.library-search .form-control {
+    padding-left: 2.1rem;
+}
+
+/* ".admin-main" is included so this beats the 44px form rules in admin.css
+   (a more specific selector wins) and every control in the toolbar is the same height */
+.admin-main .library-toolbar .form-control,
+.admin-main .library-toolbar .form-select,
+.admin-main .library-toolbar .btn {
+    min-height: 40px;
+    padding-top: 0.4rem;
+    padding-bottom: 0.4rem;
+    border-radius: 9px;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 1199.98px) {
+    /* search on its own row, the three dropdowns + Clear underneath */
+    .library-toolbar {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    }
+
+    .library-search {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .library-toolbar {
+        grid-template-columns: 1fr;
+    }
+}
+/* ---------- END NEW: library filters toolbar ---------- */

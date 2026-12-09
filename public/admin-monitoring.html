@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Monitoring | myLRT Admin</title>
+    <link rel="icon" href="images/logo.png">
+    
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
+    
+    <!-- Bootstrap CSS and Icons-->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <!-- Custom CSS Styles-->
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/admin-monitoring.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/core/ticket.js" defer></script>
+    <script src="js/pages/admin-monitoring.js" defer></script>
+</head>
+<body>
+
+    <!-- Navigation Bar-->
+    <script type="module" src="js/core/navbar.js"></script>
+    <div id="site-navbar" data-variant="admin" data-active="analytics" data-require-role="admin"></div>
+
+    <main class="wrap">
+        <header class="page-heading">
+            <h1>Project monitoring</h1>
+            <p>Review community complaints about the Penang LRT Mutiara Line works.</p>
+        </header>
+
+        <dl class="stat-grid" aria-label="Ticket totals by status">
+            <div class="stat stat-total">
+                <dt>Total tickets</dt>
+                <dd id="total-count">10</dd>
+                <span style="font-size: 0.75rem; color: #195336; display: block; margin-top: 4px;">
+                    <i class="bi bi-graph-up-arrow"></i> +12% this month
+                </span>
+            </div>
+            <div class="stat">
+                <dt>Submitted</dt>
+                <dd data-status-count="Submitted">3</dd>
+                <span style="font-size: 0.75rem; color: #dc3545; display: block; margin-top: 4px;">
+                    <i class="bi bi-arrow-up-short"></i> 2 new today
+                </span>
+            </div>
+            <div class="stat">
+                <dt>Under Review</dt>
+                <dd data-status-count="Under Review">4</dd>
+                <span style="font-size: 0.75rem; color: #6c757d; display: block; margin-top: 4px;">
+                    Avg. 2 days in queue
+                </span>
+            </div>
+            <div class="stat">
+                <dt>Resolved</dt>
+                <dd data-status-count="Resolved">3</dd>
+                <span style="font-size: 0.75rem; color: #195336; display: block; margin-top: 4px;">
+                    <i class="bi bi-check2-all"></i> 100% SLA met
+                </span>
+            </div>
+        </dl>
+
+        <div class="overview-layout">
+            <section class="admin-card" aria-labelledby="reports-heading">
+                <h2 id="reports-heading">Reported tickets</h2>
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 mt-2 gap-3">
+    <!-- Search Bar -->
+    <div class="input-group input-group-sm" style="max-width: 300px;">
+        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+        <input type="text" class="form-control border-start-0 ps-0" placeholder="Search ID, location, or issue...">
+    </div>
+    
+    <!-- Filter and Export -->
+    <div class="d-flex gap-2">
+        <select id="ticketStatusFilter" class="form-select form-select-sm text-muted" aria-label="Filter by status" style="width: auto;">
+            <option selected>All Statuses</option>
+            <option>Submitted</option>
+            <option>Under Review</option>
+            <option>Resolved</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-2">
+            <i class="bi bi-cloud-download"></i> Export CSV
+        </button>
+    </div>
+</div>
+
+                <div class="table-scroll">
+                    <table>
+                        <thead>
+                            <tr><th scope="col">Ticket</th><th scope="col">Category</th><th scope="col">Status</th></tr>
+                        </thead>
+                        <tbody>
+                            <!-- Excessive Noise (4) -->
+                            <tr>
+                                <td>
+                                    <span class="reference">#TK-1042</span>
+                                    <strong class="issue">Excessive construction noise</strong>
+                                    <span class="location">Jalan Macalister</span>
+                                    <a class="review-link" href="admin-ticket.html" aria-label="Review ticket TK-1042">Review ticket</a>
+                                </td>
+                                <td>Excessive Noise</td>
+                                <td><span class="ticket-badge" style="background: #fff0c2; color: #624600; padding: 0.25rem 0.6rem; border-radius: 1rem; font-size: 0.85rem;">Under Review</span></td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="reference">#TK-1045</span>
+                                    <strong class="issue">Jackhammer noise after 10 PM</strong>
+                                    <span class="location">Komtar Area</span>
+                                    <a class="review-link" href="#" aria-label="Review ticket TK-1045">Review ticket</a>
+                                </td>
+                                <td>Excessive Noise</td>
+                                <td><span class="ticket-badge" style="background: #e5eefa; color: #16436e; padding: 0.25rem 0.6rem; border-radius: 1rem; font-size: 0.85rem;">Submitted</span></td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="reference">#TK-1048</span>
+                                    <strong class="issue">Heavy machinery running idle early morning</strong>
+                                    <span class="location">Jalan Burma</span>
+                                    <a class="review-link" href="#" aria-label="Review ticket TK-1048">Review ticket</a>
+                                </td>
+                                <td>Excessive Noise</td>
+                                <td><span class="ticket-badge" style="background: #dcefe2; color: #195336; padding: 0.25rem 0.6rem; border-radius: 1rem; font-size: 0.85rem;">Resolved</span></td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="reference">#TK-1051</span>
+                                    <strong class="issue">Continuous drilling vibrations</strong>
+                                    <span class="location">Lebuhraya Gelugor</span>
+                                    <a class="review-link" href="#" aria-label="Review ticket TK-1051">Review ticket</a>
+                                </td>
+                                <td>Excessive Noise</td>
+                                <td><span class="ticket-badge" style="background: #fff0c2; color: #624600; padding: 0.25rem 0.6rem; border-radius: 1rem; font-size: 0.85rem;">Under Review</span></td>
+                            </tr>
+
+                            <!-- Dust & Air Quality (2) -->
+                            <tr>
+                                <td>
+                                    <span class="reference">#TK-1043</span>
+                                    <strong class="issue">Thick dust covering parked vehicles</strong>
+                                    <span class="location">Jalan Dato Keramat</span>
+                                    <a class="review-link" href="#" aria-label="Review ticket TK-1043">Review ticket</a>
+                                </td>
+                                <td>Dust &amp; Air Quality</td>
+                                <td><span class="ticket-badge" style="background: #e5eefa; color: #16436e; padding: 0.25rem 0.6rem; border-radius: 1rem; font-size: 0.85rem;">Submitted</span></td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="reference">#TK-1049</span>
+                                    <strong class="issue">No water spraying to reduce dust</strong>
+                                    <span class="location">Jalan Masjid Negeri</span>
+                                    <a class="review-link" href="#" aria-label="Review ticket TK-1049">Review ticket</a>
+                                </td>
+                                <td>Dust &amp; Air Quality</td>
+                                <td><span class="ticket-badge" style="background: #fff0c2; color: #624600; padding: 0.25rem 0.6rem; border-radius: 1rem; font-size: 0.85rem;">Under Review</span></td>
+                            </tr>
+
+                            <!-- Safety Hazard (3) -->
+                            <tr>
+                                <td>
+                                    <span class="reference">#TK-1044</span>
+                                    <strong class="issue">Unsecured fencing near deep trench</strong>
+                                    <span class="location">Jalan Sultan Ahmad Shah</span>
+                                    <a class="review-link" href="#" aria-label="Review ticket TK-1044">Review ticket</a>
+                                </td>
+                                <td>Safety Hazard</td>
+                                <td><span class="ticket-badge" style="background: #dcefe2; color: #195336; padding: 0.25rem 0.6rem; border-radius: 1rem; font-size: 0.85rem;">Resolved</span></td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="reference">#TK-1047</span>
+                                    <strong class="issue">Exposed temporary power cables</strong>
+                                    <span class="location">Pengkalan Weld</span>
+                                    <a class="review-link" href="#" aria-label="Review ticket TK-1047">Review ticket</a>
+                                </td>
+                                <td>Safety Hazard</td>
+                                <td><span class="ticket-badge" style="background: #fff0c2; color: #624600; padding: 0.25rem 0.6rem; border-radius: 1rem; font-size: 0.85rem;">Under Review</span></td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <span class="reference">#TK-1050</span>
+                                    <strong class="issue">Traffic cones knocked into fast lane</strong>
+                                    <span class="location">Tun Dr Lim Chong Eu Expressway</span>
+                                    <a class="review-link" href="#" aria-label="Review ticket TK-1050">Review ticket</a>
+                                </td>
+                                <td>Safety Hazard</td>
+                                <td><span class="ticket-badge" style="background: #e5eefa; color: #16436e; padding: 0.25rem 0.6rem; border-radius: 1rem; font-size: 0.85rem;">Submitted</span></td>
+                            </tr>
+
+                            <!-- Blocked Access (1) -->
+                            <tr>
+                                <td>
+                                    <span class="reference">#TK-1046</span>
+                                    <strong class="issue">Pedestrian walkway blocked without signs</strong>
+                                    <span class="location">Lebuh Light</span>
+                                    <a class="review-link" href="#" aria-label="Review ticket TK-1046">Review ticket</a>
+                                </td>
+                                <td>Blocked Access</td>
+                                <td><span class="ticket-badge" style="background: #dcefe2; color: #195336; padding: 0.25rem 0.6rem; border-radius: 1rem; font-size: 0.85rem;">Resolved</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+            </section>
+
+            <section class="admin-card" aria-labelledby="categories-heading">
+                <h2 id="categories-heading">Tickets by category</h2>
+                <div style="position: relative; height: 300px; width: 100%;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </section>
+        </div>
+    </main>
+    <footer class="admin-footer">&copy; 2026 myLRT · Administrative Portal · All Rights Reserved</footer>
+
+
+    <script>
+    const ctx = document.getElementById('categoryChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Excessive Noise', 'Dust & Air Quality', 'Blocked Access', 'Safety Hazard'],
+            datasets: [{
+                data: [4, 2, 1, 3], 
+                backgroundColor: [
+                    '#0F4C81', // Primary Navy
+                    '#FFB703', // Safety Yellow
+                    '#6c757d', // Gray
+                    '#dc3545'  // Danger Red
+                ],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: {
+                padding: 10 // Gives the doughnut a bit of breathing room from the edges
+            },
+            plugins: {
+                legend: {
+                    position: 'right', // Moves the legend to the side so it never gets cut off vertically
+                    labels: { 
+                        font: { family: "'Inter', sans-serif" },
+                        padding: 15, // Adds spacing between the legend items
+                        boxWidth: 12 // Makes the color boxes a bit sleeker
+                    }
+                }
+            }
+        }
+    });
+</script>
+
+<script>
+    document.getElementById('ticketStatusFilter').addEventListener('change', function(e) {
+        const filterValue = e.target.value;
+        const rows = document.querySelectorAll('tbody tr');
+        
+        rows.forEach(row => {
+            if (filterValue === 'All Statuses') {
+                row.style.display = ''; // Show all
+            } else {
+                // Find the text inside the badge for this row
+                const statusBadge = row.querySelector('.ticket-badge').textContent.trim();
+                if (statusBadge === filterValue) {
+                    row.style.display = ''; // Show match
+                } else {
+                    row.style.display = 'none'; // Hide mismatch
+                }
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

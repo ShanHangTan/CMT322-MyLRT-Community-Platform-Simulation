@@ -1,0 +1,264 @@
+/* =========================================================
+   myLRT - base styles shared by EVERY page
+   Colour tokens, typography, shared navbar, footer and helpers.
+   Page-specific styles live in their own file (dashboard.css, map.css ...).
+   ========================================================= */
+
+:root {
+    --primary-navy: #0F4C81;
+    --navy-dark: #0B3861;
+    --accent-yellow: #FFB703;
+    --bg-light: #F4F6F9;
+    --text-dark: #1F2937;
+    --text-muted: #6B7280;
+    --border: #E3E8EF;
+    --radius: 16px;
+    --ring: 0 0 0 3px rgba(15, 76, 129, 0.18);
+    --navbar-height: 68px;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    color: var(--text-dark);
+    background: var(--bg-light);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5,
+.navbar-brand {
+    font-family: 'Montserrat', sans-serif;
+}
+
+:focus-visible {
+    outline: 3px solid #BC7900;
+    outline-offset: 2px;
+}
+
+/* "Skip to main content" link: hidden until a keyboard user presses Tab */
+.skip-link {
+    position: absolute;
+    top: -4rem;
+    left: 1rem;
+    z-index: 3000;
+    padding: 0.55rem 0.9rem;
+    border-radius: 8px;
+    background: var(--accent-yellow);
+    color: #1A1A1A;
+    font-weight: 700;
+    text-decoration: none;
+    transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+    top: 1rem;
+}
+
+/* ---------- Shared navbar (rendered by js/core/navbar.js) ---------- */
+
+/* Reserve the navbar height before the script draws it, so the page does not jump. */
+#site-navbar {
+    min-height: var(--navbar-height);
+    background: var(--primary-navy);
+}
+
+.site-navbar {
+    min-height: var(--navbar-height);
+    padding: 0.85rem 0;
+    background: var(--primary-navy);
+}
+
+.site-navbar .navbar-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    color: #FFFFFF;
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+.site-navbar .navbar-brand:hover {
+    color: #FFFFFF;
+}
+
+.brand-logo {
+    width: auto;
+    height: 30px;
+    margin-right: 0.45rem;
+}
+
+.admin-brand-tag {
+    margin-left: 0.55rem;
+    padding: 0.2rem 0.42rem;
+    border-radius: 5px;
+    background: var(--accent-yellow);
+    color: #263343;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+}
+
+.site-navbar .nav-link {
+    padding: 0.55rem 0.85rem;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+.site-navbar .nav-link:hover,
+.site-navbar .nav-link.active {
+    color: #FFFFFF;
+}
+
+.site-navbar .nav-link.active {
+    box-shadow: inset 0 -2px 0 var(--accent-yellow);
+}
+
+.site-navbar .navbar-toggler {
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.site-navbar .navbar-toggler:focus {
+    box-shadow: 0 0 0 0.2rem rgba(255, 183, 3, 0.3);
+}
+
+.nav-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.55rem 0.85rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.nav-action {
+    margin-left: 0.6rem;
+}
+
+@media (max-width: 991.98px) {
+    .site-navbar .navbar-nav {
+        padding-top: 0.75rem;
+    }
+
+    .nav-action {
+        margin: 0.5rem 0 0.25rem;
+    }
+}
+
+/* ---------- Public footer ---------- */
+
+.site-footer {
+    padding: 1.5rem 0;
+    background: var(--navy-dark);
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.82rem;
+}
+
+.site-footer strong {
+    color: #FFFFFF;
+}
+
+/* ---------- Loading / empty / error messages (js/core/dom.js renderState) ---------- */
+
+.state-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 2.5rem 1rem;
+    color: var(--text-muted);
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.state-message > i {
+    color: #8192A5;
+    font-size: 2rem;
+}
+
+.state-message strong {
+    color: var(--text-dark);
+    font-size: 1rem;
+}
+
+.state-message--error > i {
+    color: #B42318;
+}
+
+/* ---------- Badges shared by the dashboard, detail page and maps ---------- */
+
+.priority-badge,
+.timing-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.6rem;
+    border-radius: 50px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.priority-high { background: #FEF0C7; color: #93370D; }
+.priority-critical { background: #FEE4E2; color: #912018; }
+.timing-active { background: #DCFAE6; color: #085D3A; }
+.timing-upcoming { background: #EAF2F9; color: var(--navy-dark); }
+.timing-ended { background: #EEF0F3; color: #5C6570; }
+
+/* ---------- Colour per announcement type ----------
+   One colour per type, shared by map pins, legend and type badges.
+   (Kept in CSS rather than JavaScript so no inline styles are needed.) */
+.pin-type-ROAD_CONDITION       { --pin-color: #6941C6; }
+.pin-type-ROAD_CLOSURE         { --pin-color: #B42318; }
+.pin-type-SCHEDULED_DISRUPTION { --pin-color: #0F4C81; }
+.pin-type-SAFETY_WARNING       { --pin-color: #B54708; }
+.pin-type-PEDESTRIAN_ACCESS    { --pin-color: #067647; }
+.pin-type-GENERAL_ANNOUNCEMENT { --pin-color: #475467; }
+
+/* ---------- Branded scrollbar ---------- */
+
+::-webkit-scrollbar {
+    width: 10px;
+}
+
+::-webkit-scrollbar-track {
+    border-left: 1px solid var(--border);
+    background: #F8F9FA;
+}
+
+::-webkit-scrollbar-thumb {
+    border-radius: 5px;
+    background: var(--primary-navy);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-yellow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

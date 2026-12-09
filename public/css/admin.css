@@ -1,0 +1,232 @@
+/* =========================================================
+   myLRT Admin - styles shared by ALL admin pages
+   (admin-announcement.html, admin-monitoring.html, admin-ticket.html)
+   Split out of the old admin-announcement.css. Navbar + colours are in base.css.
+   ========================================================= */
+
+.admin-main {
+    max-width: 1180px;
+}
+
+.eyebrow {
+    margin-bottom: 0.7rem;
+    color: #B17900;
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.page-heading h1 {
+    color: var(--primary-navy);
+    letter-spacing: -0.035em;
+}
+
+.role-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.55rem 0.85rem;
+    border-radius: 50px;
+    background: #EAF2F9;
+    color: var(--primary-navy);
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.prototype-notice {
+    border: 1px solid #D7E6F3;
+    border-left: 4px solid var(--primary-navy);
+    border-radius: 10px;
+    background: #EEF5FB;
+    color: #35536F;
+    font-size: 0.86rem;
+}
+
+.prototype-notice[hidden] {
+    display: none !important;
+}
+
+.prototype-notice i {
+    color: var(--primary-navy);
+}
+
+/* Cards */
+.admin-card,
+.side-card {
+    border: 1px solid #E6EBF1;
+    border-radius: 16px;
+    background: #FFFFFF;
+    box-shadow: 0 8px 28px rgba(15, 76, 129, 0.055);
+}
+
+.card-heading {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #EEF1F4;
+}
+
+.card-heading h2,
+.side-card h2 {
+    color: var(--primary-navy);
+}
+
+/* Status pills (DRAFT / PUBLISHED / ARCHIVED) */
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.34rem 0.65rem;
+    border-radius: 50px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.status-draft { background: #FFF4D5; color: #795B16; }
+.status-published { background: #E4F5EB; color: #17633D; }
+.status-archived { background: #E9EDF1; color: #5C6570; }
+
+/* Forms */
+.form-label {
+    margin-bottom: 0.45rem;
+    color: #374151;
+    font-size: 0.86rem;
+    font-weight: 600;
+}
+
+.required-mark {
+    color: #C0392B;
+    font-weight: 800;
+}
+
+.optional-text {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 400;
+}
+
+.admin-main .form-control,
+.admin-main .form-select {
+    min-height: 44px;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #D9E0E8;
+    border-radius: 9px;
+    color: var(--text-dark);
+    font-size: 0.9rem;
+}
+
+.admin-main .form-select-sm {
+    min-height: 34px;
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+    font-size: 0.82rem;
+}
+
+.admin-main textarea.form-control {
+    min-height: auto;
+    line-height: 1.6;
+    resize: vertical;
+}
+
+.admin-main .form-control:focus,
+.admin-main .form-select:focus {
+    border-color: var(--primary-navy);
+    box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+}
+
+.admin-main .form-control[readonly] {
+    background: #F6F8FA;
+}
+
+.form-text {
+    color: #7A8491;
+    font-size: 0.76rem;
+    line-height: 1.5;
+}
+
+.btn-primary {
+    padding: 0.7rem 1.1rem;
+    border-color: var(--primary-navy);
+    border-radius: 9px;
+    background: var(--primary-navy);
+    font-weight: 700;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    border-color: var(--navy-dark);
+    background: var(--navy-dark);
+}
+
+/* Tables */
+.admin-table {
+    min-width: 760px;
+}
+
+.admin-table thead th {
+    border-bottom-color: #E8EDF2;
+    color: #647184;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.admin-table tbody td {
+    color: #455263;
+    font-size: 0.82rem;
+}
+
+.admin-table .btn {
+    font-size: 0.75rem;
+}
+
+.admin-table .btn-outline-primary {
+    border-color: #B8CDE0;
+    color: var(--primary-navy);
+}
+
+.admin-table .btn-outline-primary:hover {
+    border-color: var(--primary-navy);
+    background: var(--primary-navy);
+    color: #FFFFFF;
+}
+
+.admin-footer {
+    color: #87919C;
+    font-size: 0.77rem;
+}
+
+/* Confirmation modal */
+.success-modal {
+    border: 0;
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(10, 35, 60, 0.18);
+}
+
+.success-icon {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: #E4F5EB;
+    color: #198754;
+    font-size: 1.7rem;
+}
+
+@media (max-width: 767.98px) {
+    .admin-main {
+        padding-top: 2rem !important;
+    }
+
+    .admin-card {
+        padding: 1.25rem !important;
+    }
+
+    .page-heading h1 {
+        font-size: 1.55rem;
+    }
+}

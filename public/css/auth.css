@@ -1,0 +1,130 @@
+/* =========================================================
+   myLRT - Login and register pages
+   (moved out of the inline <style> blocks in login.html / register.html)
+   ========================================================= */
+
+.auth-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;   /* min-height (not height) so short phone screens can scroll */
+    padding: 1.5rem 1rem;
+    background: linear-gradient(180deg, #E9F0F7 0, var(--bg-light) 320px);
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 460px;
+    border-top: 5px solid var(--primary-navy) !important;
+    border-radius: 14px;
+}
+
+.auth-card--register {
+    border-top-color: var(--accent-yellow) !important;
+}
+
+.auth-card h1 {
+    color: var(--primary-navy);
+}
+
+.auth-logo {
+    width: auto;
+    object-fit: contain;
+}
+
+.auth-card .form-label {
+    color: #495057;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.auth-card .form-control:focus {
+    border-color: var(--primary-navy);
+    box-shadow: var(--ring);
+}
+
+.auth-card .btn-primary {
+    border-color: var(--primary-navy);
+    background: var(--primary-navy);
+    font-weight: 600;
+}
+
+.auth-card .btn-primary:hover,
+.auth-card .btn-primary:focus {
+    border-color: var(--navy-dark);
+    background: var(--navy-dark);
+}
+
+.auth-link {
+    color: var(--primary-navy);
+    text-decoration: none;
+}
+
+.auth-link:hover {
+    text-decoration: underline;
+}
+
+/* Password rule checklist (register page) */
+.password-rules {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.2rem 0.75rem;
+    margin: 0.55rem 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+}
+
+.password-rules li::before {
+    content: "\2022";
+    display: inline-block;
+    width: 1rem;
+    color: #9AA4B2;
+    font-weight: 700;
+}
+
+.password-rules li.is-met {
+    color: #067647;
+}
+
+.password-rules li.is-met::before {
+    content: "\2713";
+    color: #067647;
+}
+
+/* Demo accounts box (only while the mock backend is active) */
+.demo-accounts {
+    padding: 0.85rem 1rem;
+    border: 1px dashed #C3CCD8;
+    border-radius: 10px;
+    background: #F8FAFC;
+    font-size: 0.8rem;
+}
+
+.demo-accounts ul {
+    margin-top: 0.4rem;
+    padding-left: 1.1rem;
+}
+
+.demo-accounts code {
+    color: var(--primary-navy);
+}
+
+@media (max-width: 400px) {
+    .password-rules {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* NEW: security question box (register.html and forgot-password.html) */
+.security-question-box {
+    padding: 0.85rem 1rem;
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    background: #F6F9FC;
+}
+
+.security-question-box legend {
+    font-size: 0.85rem;   /* Bootstrap already keeps the legend inside the box; only make it the label size */
+}
