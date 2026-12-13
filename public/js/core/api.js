@@ -118,6 +118,15 @@ const httpBackend = {
         }
     },
 
+    tickets: {
+        async mine() {
+            return (await request('GET', '/tickets/my')).tickets;
+        },
+        async details(reference) {
+            return (await request('GET', '/tickets/' + encodeURIComponent(reference))).ticket;
+        }
+    },
+
     announcements: {
         async listPublished() {
             return (await request('GET', '/announcements')).announcements;
