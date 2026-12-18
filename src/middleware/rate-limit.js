@@ -57,6 +57,14 @@ export const resetPerAccountLimiter = rateLimit({
     message: { error: 'Too many attempts for this account. Please wait an hour or contact the myLRT team.' }
 });
 
+// Feedback ticket submissions: 20 per 15 minutes per IP (stops spam without blocking normal use).
+export const feedbackLimiter = rateLimit({
+    ...common,
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    message: { error: 'Too many feedback submissions. Please wait a few minutes and try again.' }
+});
+
 // A general ceiling for the whole API.
 export const apiLimiter = rateLimit({
     ...common,

@@ -11,6 +11,7 @@
  */
 import express, { Router } from 'express';
 import authRoutes from './auth.routes.js';
+import feedbackRoutes from './feedback.routes.js';
 import { publicAnnouncementRoutes, adminAnnouncementRoutes } from './announcement.routes.js';
 import { apiLimiter } from '../middleware/rate-limit.js';
 import { sessionMiddleware } from '../middleware/session.js';
@@ -31,6 +32,7 @@ api.use(csrfProtection);                    // GET/HEAD/OPTIONS are skipped auto
 api.use('/auth', authRoutes);
 api.use('/announcements', publicAnnouncementRoutes);
 api.use('/admin/announcements', adminAnnouncementRoutes);
+api.use('/feedback', feedbackRoutes);
 
 api.use(notFound); // any other /api/... address
 

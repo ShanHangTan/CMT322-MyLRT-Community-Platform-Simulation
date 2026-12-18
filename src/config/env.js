@@ -79,6 +79,8 @@ if (supabaseUrl && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(supabaseUrl)) {
     console.warn(`Warning: SUPABASE_URL "${supabaseUrl}" does not look like https://<project>.supabase.co`);
 }
 
+const storageBucket = process.env.SUPABASE_BUCKET || 'announcement-images';
+
 export const env = Object.freeze({
     isProduction,
     port: Number(process.env.PORT) || 3000,
@@ -94,5 +96,7 @@ export const env = Object.freeze({
 
     supabaseUrl,
     supabaseSecretKey,
-    storageBucket: process.env.SUPABASE_BUCKET || 'announcement-images'
+    storageBucket,
+    // Optional separate bucket for feedback photos; defaults to the main bucket under a tickets/ prefix.
+    ticketStorageBucket: process.env.SUPABASE_TICKET_BUCKET || storageBucket
 });
