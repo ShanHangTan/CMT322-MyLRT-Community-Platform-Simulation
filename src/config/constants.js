@@ -11,6 +11,15 @@ export const NOTICE_TYPES = [
 export const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 export const STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'];
 
+// Feedback ticket categories (codes match the CHECK constraint on public.tickets.category).
+export const TICKET_CATEGORIES = Object.freeze({
+    noise: 'Excessive Noise',
+    dust: 'Dust & Air Quality',
+    access: 'Blocked Access',
+    safety: 'Safety Hazard'
+});
+export const TICKET_CATEGORY_CODES = Object.keys(TICKET_CATEGORIES);
+
 // A box around Penang: [[south, west], [north, east]]
 export const PENANG_BOUNDS = [[5.10, 100.15], [5.62, 100.57]];
 

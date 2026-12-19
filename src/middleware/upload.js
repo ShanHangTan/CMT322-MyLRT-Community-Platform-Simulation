@@ -26,3 +26,6 @@ const upload = multer({
 
 /** The photo field is called "image" (see toFormData() in public/js/core/api.js). */
 export const announcementUpload = upload.single('image');
+
+/** Feedback submission photo upload (field name "photo"). */
+export const feedbackUpload = upload.single('photo');

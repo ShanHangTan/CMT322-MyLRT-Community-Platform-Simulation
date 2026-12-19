@@ -3,6 +3,8 @@
  * Doing it in one place means a renamed column only needs fixing here.
  */
 
+import { TICKET_CATEGORIES } from '../config/constants.js';
+
 /** The ONLY user fields that ever leave the server. The password hash is never included. */
 export function toPublicUser(row) {
     return {
@@ -38,4 +40,19 @@ export function toAnnouncement(row) {
 /** Admin version: also says who last edited it (comes from the JOIN with users). */
 export function toAdminAnnouncement(row) {
     return { ...toAnnouncement(row), updatedByName: row.updated_by_name ?? null };
+}
+
+/** Feedback ticket returned after a community member submits a complaint. */
+export function toTicket(row) {
+    return {
+        id: row.id,
+        referenceNo: row.reference_no,
+        category: row.category,
+        categoryLabel: TICKET_CATEGORIES[row.category] || row.category,
+        location: row.location,
+        description: row.description,
+        imageUrl: row.image_url || '',
+        status: row.status,
+        createdAt: row.created_at
+    };
 }

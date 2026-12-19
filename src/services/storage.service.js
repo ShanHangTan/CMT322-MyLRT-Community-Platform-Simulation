@@ -22,7 +22,18 @@ const supabase = usingLocalStorage
         auth: { persistSession: false, autoRefreshToken: false } // a server has no browser session to keep
     });
 
-const PUBLIC_PREFIX = `${env.supabaseUrl}/storage/v1/object/public/${env.storageBucket}/`;
+const ALLOWED_FOLDERS = new Set(['announcements', 'tickets']);
+
+function publicPrefixFor(bucket) {
+    return `${env.supabaseUrl}/storage/v1/object/public/${bucket}/`;
+}
+
+function safeFolder(folder) {
+    if (!ALLOWED_FOLDERS.has(folder)) {
+        throw new Error(`Unsupported upload folder: ${folder}`);
+    }
+    return folder;
+}
 
 /**
  * Look at the first bytes of the file to see what it REALLY is.
@@ -45,13 +56,14 @@ function detectImageType(buffer) {
 /**
  * Save an uploaded photo and return its public URL.
  * @param {{ buffer: Buffer }} file  the file from multer (kept in memory, max 1 MB)
+ * @param {{ folder?: 'announcements' | 'tickets', bucket?: string }} [options]
  */
-export async function uploadImage(file) {
+export async function uploadImage(file, { folder = 'announcements', bucket = env.storageBucket } = {}) {
     const type = detectImageType(file.buffer);
     if (!type) throw new HttpError(400, 'Photos must be PNG, JPG or WebP images.', { field: 'image' });
 
     // We choose the name ourselves (random), so a user's file name can't cause trouble.
-    const objectPath = `announcements/${randomUUID()}.${type.ext}`;
+    const objectPath = `${safeFolder(folder)}/${randomUUID()}.${type.ext}`;
 
     if (usingLocalStorage) {
         const target = path.join(LOCAL_UPLOAD_DIR, objectPath);
@@ -63,26 +75,26 @@ export async function uploadImage(file) {
     let result;
     try {
         result = await supabase.storage
-            .from(env.storageBucket)
+            .from(bucket)
             .upload(objectPath, file.buffer, { contentType: type.mime, upsert: false, cacheControl: '31536000' });
     } catch (error) {
         result = { error }; // e.g. Supabase could not be reached at all
     }
     if (result.error) {
-        // CHANGED: write the real reason + a hint in the terminal, and give the admin a clear message
+        // CHANGED: write the real reason + a hint in the terminal, and give the user a clear message
         // (instead of the general "Something went wrong").
-        console.error(`[storage] Photo upload to bucket "${env.storageBucket}" failed: ${result.error.message}\n` +
-            `          Hint: ${storageHint(result.error.message)}`);
+        console.error(`[storage] Photo upload to bucket "${bucket}" failed: ${result.error.message}\n` +
+            `          Hint: ${storageHint(result.error.message, bucket)}`);
         throw new HttpError(502, 'The photo could not be uploaded to storage. Try again, or save without the photo for now.', { field: 'image' });
     }
 
-    return supabase.storage.from(env.storageBucket).getPublicUrl(objectPath).data.publicUrl;
+    return supabase.storage.from(bucket).getPublicUrl(objectPath).data.publicUrl;
 }
 
 /** NEW: turn Supabase's error text into a suggestion for the developer (shown in the terminal only). */
-function storageHint(message = '') {
+function storageHint(message = '', bucket = env.storageBucket) {
     if (/bucket not found/i.test(message)) {
-        return `create a bucket named exactly "${env.storageBucket}" (Storage -> New bucket), or set SUPABASE_BUCKET in .env.`;
+        return `create a bucket named exactly "${bucket}" (Storage -> New bucket), or set SUPABASE_BUCKET in .env.`;
     }
     if (/row-level security|unauthorized|signature|jwt|invalid.*key|permission/i.test(message)) {
         return 'SUPABASE_SECRET_KEY must be the SECRET key (sb_secret_... or service_role), not the publishable/anon key.';
@@ -120,18 +132,20 @@ export async function checkStorage() {
  * Links that are not ours (e.g. the sample "images/komtar.jpeg") are left alone.
  * A failure is only logged: the announcement itself was already saved.
  */
-export async function deleteImage(url) {
+export async function deleteImage(url, { folder = 'announcements', bucket = env.storageBucket } = {}) {
     if (!url) return;
     try {
+        const targetFolder = safeFolder(folder);
         if (usingLocalStorage) {
-            if (!url.startsWith('/uploads/announcements/')) return;
+            if (!url.startsWith(`/uploads/${targetFolder}/`)) return;
             const fileName = path.basename(url); // basename stops "../" tricks
-            await unlink(path.join(LOCAL_UPLOAD_DIR, 'announcements', fileName));
+            await unlink(path.join(LOCAL_UPLOAD_DIR, targetFolder, fileName));
             return;
         }
-        if (!url.startsWith(PUBLIC_PREFIX)) return;
-        const objectPath = url.slice(PUBLIC_PREFIX.length);
-        const { error } = await supabase.storage.from(env.storageBucket).remove([objectPath]);
+        const prefix = publicPrefixFor(bucket);
+        if (!url.startsWith(prefix)) return;
+        const objectPath = url.slice(prefix.length);
+        const { error } = await supabase.storage.from(bucket).remove([objectPath]);
         if (error) throw error;
     } catch (error) {
         console.warn('Could not delete old photo:', error.message);
