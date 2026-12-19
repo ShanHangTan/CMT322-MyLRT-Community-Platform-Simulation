@@ -17,13 +17,35 @@
     <div id="site-navbar" data-variant="public" data-active="tracker" data-require-role="member"></div>
     <main id="main" class="container">
         <header>
-            <h1>Track your tickets</h1>
+            <div>
+                <h1>Track your tickets</h1>
+                <small id="sync">Checks for updates every 15 seconds while active</small>
+            </div>
             <button id="refresh" type="button"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh</button>
         </header>
         <p id="notice" role="status">Loading your tickets…</p>
+        <section id="overview" aria-label="Your ticket totals" hidden>
+            <div><span>Total tickets</span><strong id="total">0</strong></div>
+            <div><span>Submitted</span><strong id="submitted">0</strong></div>
+            <div><span>Under review</span><strong id="under_review">0</strong></div>
+            <div><span>Resolved</span><strong id="resolved">0</strong></div>
+        </section>
         <div id="workspace" hidden>
             <aside>
                 <h2>My reports <span id="count"></span></h2>
+                <div class="filters">
+                    <label for="search">Ticket number</label>
+                    <input id="search" type="search" placeholder="e.g. TK-1042" autocomplete="off">
+                    <label for="status">Status</label>
+                    <select id="status">
+                        <option value="">All statuses</option>
+                        <option value="submitted">Submitted</option>
+                        <option value="under_review">Under review</option>
+                        <option value="resolved">Resolved</option>
+                    </select>
+                    <button type="button" id="clear" hidden>Clear filters</button>
+                </div>
+                <p id="no-results" role="status" hidden>No matching tickets.</p>
                 <nav id="tickets" aria-label="Your reports"></nav>
             </aside>
             <article id="details" aria-label="Ticket details"></article>

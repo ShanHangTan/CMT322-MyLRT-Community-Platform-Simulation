@@ -14,6 +14,20 @@ const details = document.querySelector('#details');
 const workspace = document.querySelector('#workspace');
 const notice = document.querySelector('#notice');
 
+const search = document.querySelector('#search');
+const statusFilter = document.querySelector('#status');
+const clear = document.querySelector('#clear');
+const overview = document.querySelector('#overview');
+const sync = document.querySelector('#sync');
+const params = new URLSearchParams(location.search);
+search.value = params.get('q') || '';
+statusFilter.value = params.get('status') || '';
+
+let tickets = [];
+let selected = params.get('ref')?.toUpperCase();
+let currentTicket = null;
+let loading = false;
+
 function badge(status) {
     return el('span', { class: 'stage ' + status, text: stages[status] });
 }
@@ -22,12 +36,35 @@ function date(value) {
     return el('time', { datetime: value, text: formatDateTime(value) });
 }
 
-function showList(tickets, selected) {
-    document.querySelector('#count').textContent = '(' + tickets.length + ')';
-    list.replaceChildren(...tickets.map(ticket => {
+// Totals always describe the entire account, even when the list is filtered.
+function showTotals() {
+    overview.hidden = false;
+    document.querySelector('#total').textContent = tickets.length;
+    for (const status of Object.keys(stages)) {
+        document.getElementById(status).textContent = tickets.filter(t => t.status === status).length;
+    }
+}
+
+function ticketLink(ref) {
+    const query = new URLSearchParams({ ref });
+    if (search.value) query.set('q', search.value);
+    if (statusFilter.value) query.set('status', statusFilter.value);
+    return '?' + query;
+}
+
+function showList() {
+    const number = search.value.trim().toUpperCase().replace(/^#/, '');
+    const status = statusFilter.value;
+    const matches = tickets.filter(ticket =>
+        ticket.reference_no.includes(number) && (!status || ticket.status === status)
+    );
+    clear.hidden = !search.value && !status;
+    document.querySelector('#no-results').hidden = matches.length > 0;
+    document.querySelector('#count').textContent = '(' + matches.length + ')';
+    list.replaceChildren(...matches.map(ticket => {
         const ref = ticket.reference_no;
         return el('a', {
-            href: '?ref=' + encodeURIComponent(ref),
+            href: ticketLink(ref),
             'aria-current': ref === selected ? 'page' : null
         },
         el('div', { class: 'summary' }, '#' + ref, badge(ticket.status)),
@@ -75,52 +112,110 @@ function showTicket(ticket) {
         details.append(image);
     }
 
+    showTimeline(ticket);
+}
+
+function showTimeline(ticket) {
     const history = el('ol', { class: 'history' });
-    for (const update of ticket.updates) {
-        history.append(el('li', {}, el('strong', { text: stages[update.status] }),
-            date(update.created_at), update !== latest && update.message ? textBlock(update.message) : null));
+    // Compare each entry with the older one to distinguish a reply from a status change.
+    ticket.updates.forEach((update, index) => {
+        const older = ticket.updates[index + 1];
+        const sameStage = older?.status === update.status;
+        const message = update.message?.trim();
+        let title = 'Status changed to ' + stages[update.status];
+        if (!older && update.status === 'submitted') title = 'Report submitted';
+        if (sameStage) title = message ? 'Project team replied' : 'Ticket updated';
+        history.append(el('li', {}, el('strong', { text: title }), date(update.created_at),
+            message ? textBlock(message) : null));
+    });
+    if (ticket.updates.at(-1)?.status !== 'submitted') {
+        history.append(el('li', {}, el('strong', { text: 'Report submitted' }), date(ticket.created_at)));
     }
-    if (!ticket.updates.some(update => update.status === 'submitted')) {
-        history.append(el('li', {}, 'Submitted', date(ticket.created_at)));
-    }
-    details.append(el('h3', { text: 'Update history' }), history);
+    details.append(el('h3', { text: 'Activity timeline' }), history);
 }
 
 async function load() {
-    if (!(await navbarReady).allowed) return;
+    if (loading || document.hidden) return;
+    loading = true;
     try {
-        const tickets = await api.tickets.mine();
-        const ref = new URLSearchParams(location.search).get('ref')?.toUpperCase() || tickets[0]?.reference_no;
-        if (!ref) {
+        const fresh = await api.tickets.mine();
+        selected ||= fresh[0]?.reference_no;
+        // Avoid rebuilding the list on every check. Keep keyboard focus and scroll position.
+        if (overview.hidden || JSON.stringify(fresh) !== JSON.stringify(tickets)) {
+            tickets = fresh;
+            showTotals();
+            showList();
+        }
+        workspace.hidden = !selected;
+        sync.textContent = 'Checks for updates every 15 seconds while active';
+        if (!selected) {
             notice.textContent = 'You have no reports yet. Your first report will appear here.';
             return;
         }
-        // Keep the chosen reference on refresh, even if a newer report arrives.
-        history.replaceState(null, '', '?ref=' + encodeURIComponent(ref));
-        showList(tickets, ref);
-        workspace.hidden = false;
+        history.replaceState(null, '', ticketLink(selected));
         notice.textContent = '';
-        details.textContent = 'Loading ticket…';
-        showTicket(await api.tickets.details(ref));
-    } catch (error) {
-        if (error.status === 401) {
-            location.replace('login.html?next=' + encodeURIComponent('tracker.html' + location.search));
-        } else {
-            const target = workspace.hidden ? notice : details;
-            target.textContent = [400, 404].includes(error.status)
-                ? error.message : 'Unable to load your tickets. Please refresh to try again.';
+        if (!currentTicket) details.textContent = 'Loading ticket…';
+        const ticket = await api.tickets.details(selected);
+        if (JSON.stringify(ticket) !== JSON.stringify(currentTicket)) {
+            showTicket(ticket);
+            if (currentTicket) notice.textContent = 'Ticket #' + selected + ' has been updated.';
+            currentTicket = ticket;
         }
+    } catch (error) {
+        if (error.status === 401 || error.status === 403) {
+            workspace.hidden = overview.hidden = true;
+            location.replace('login.html?next=' + encodeURIComponent('tracker.html' + location.search));
+        } else if (error.status === 400 || error.status === 404) {
+            currentTicket = null;
+            details.textContent = error.message;
+        } else {
+            notice.textContent = 'Could not refresh. Retrying automatically.';
+        }
+    } finally {
+        loading = false;
     }
 }
 
-document.querySelector('#refresh').addEventListener('click', () => location.reload());
+search.addEventListener('input', showList);
+statusFilter.addEventListener('change', showList);
+clear.addEventListener('click', () => {
+    search.value = statusFilter.value = '';
+    showList();
+    search.focus();
+});
+document.querySelector('#refresh').addEventListener('click', load);
+
+// The server renews the session on each request. Stop polling unattended tabs.
+const idleLimit = 5 * 60 * 1000; // Five minutes in milliseconds
+let lastActivity = Date.now();
+function resume() {
+    const wasIdle = Date.now() - lastActivity >= idleLimit;
+    lastActivity = Date.now();
+    if (wasIdle) load();
+}
+for (const event of ['pointerdown', 'keydown', 'scroll']) {
+    window.addEventListener(event, resume);
+}
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        lastActivity = Date.now();
+        load();
+    }
+});
+if ((await navbarReady).allowed) {
+    load();
+    setInterval(() => {
+        if (Date.now() - lastActivity < idleLimit) load();
+        else sync.textContent = 'Updates paused while idle. Select Refresh to resume.';
+    }, 15000);
+}
+
 // Clear private details before leaving and recheck the session on Back.
 window.addEventListener('pagehide', () => {
-    workspace.hidden = true;
+    workspace.hidden = overview.hidden = true;
     details.replaceChildren();
     list.replaceChildren();
 });
 window.addEventListener('pageshow', event => {
     if (event.persisted) location.reload();
 });
-load();

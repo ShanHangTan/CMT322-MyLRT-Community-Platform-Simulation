@@ -22,3 +22,18 @@ The tracker was tested locally in Chrome with Express, Node 22 and disposable Po
 Run `npm ci` and `npm test` with Node 22. The six automated tests cover the ticket API. For a browser walkthrough run `npm run preview:tracker`. Open the printed address and use the temporary login in that terminal. Only tracker data is provided. Stop with Ctrl+C.
 
 For final acceptance, use two agreed test members on the integrated HTTPS site. Submit from one account, check the other account cannot read it, then ask the admin tester to resolve it. Reopen that reference and verify the message, status, timestamp and photo. Record the deployed commit, date, device, observed result and screenshot for each case. Use test data and keep tokens out of screenshots.
+
+## Resident tracker follow-up checks
+
+Chrome ran against the local Express preview and temporary PostgreSQL database. These results supplement cases 01, 09 and 11. The administrator form and deployed database still need a combined test.
+
+| Check | Action and observed result |
+|---|---|
+| Search | Searching for #tk-1041 or the partial number 042 returned the corresponding report. |
+| Status filter | Combining the first search with Under review showed no matches. Submitted showed one. Clear filters restored both reports. |
+| Totals | Aina saw two tickets, one submitted and one under review. Ben’s ticket was excluded. |
+| Automatic refresh | With TK-1042 open, the test saved a reply and resolution directly to the local database. The next automatic check showed the reply, moved the ticket out of the Under review list and increased the resolved count to one. |
+| Activity timeline | The selected report retained the submission, review, follow-up reply and resolution in newest-first order. |
+| Layout | The page fit at widths of 320, 375, 390, 760, 768, 1024 and 1280 pixels. |
+
+The search and status controls filter the list only. The open ticket stays visible so a resident can read a reply even when a change of status removes it from the filtered list. The tracker checks every 15 seconds while active and pauses in hidden tabs or after five idle minutes.
