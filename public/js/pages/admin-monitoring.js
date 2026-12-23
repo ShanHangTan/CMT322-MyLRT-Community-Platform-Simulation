@@ -16,6 +16,17 @@ const exportState = document.querySelector('#export-state');
 let latestRequest = 0;
 let appliedFilters = null;
 
+function updateActiveSection() {
+    const hash = location.hash === '#reports-heading' ? location.hash : '';
+    for (const link of document.querySelectorAll('#site-navbar .nav-link')) {
+        if (link.pathname !== location.pathname) continue;
+        const active = link.hash === hash;
+        link.classList.toggle('active', active);
+        if (active) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+    }
+}
+
 function showAnalytics({ total, byStatus, byCategory }) {
     document.querySelector('#total-count').textContent = total;
     for (const count of document.querySelectorAll('[data-status-count]')) {
@@ -172,6 +183,8 @@ function loadAnalytics() {
 }
 
 if ((await navbarReady).allowed) {
+    updateActiveSection();
+    window.addEventListener('hashchange', updateActiveSection);
     addTicketOptions(statusFilter, categoryFilter);
 
     filterForm.addEventListener('submit', event => {
