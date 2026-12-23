@@ -61,8 +61,7 @@
 
                 <section class="admin-card" aria-labelledby="update-heading">
                     <h2 id="update-heading">Update ticket</h2>
-                    <p class="small text-muted"><i class="bi bi-lock me-1" aria-hidden="true"></i>Read only. Editing and replies are unavailable.</p>
-                    <form id="ticket-form">
+                    <form id="ticket-form" autocomplete="off">
                         <fieldset disabled>
                             <div class="field-pair">
                                 <div>
@@ -74,10 +73,13 @@
                                     <select class="form-select" name="status" id="ticket-status"></select>
                                 </div>
                             </div>
-                            <label for="ticket-reply">Reply to the resident</label>
-                            <textarea class="form-control" name="reply" id="ticket-reply" rows="3" maxlength="1000"></textarea>
-                            <button class="btn btn-primary mt-3" type="button">Save changes</button>
+                            <label for="ticket-reply">Reply to the resident (optional)</label>
+                            <textarea class="form-control" name="reply" id="ticket-reply" rows="3" maxlength="1000" aria-describedby="reply-hint"></textarea>
+                            <p id="reply-hint" class="form-text mb-0">The resident can read your reply in their ticket history. Up to 1,000 characters.</p>
+                            <button id="save-ticket" class="btn btn-primary mt-3" type="submit">Save changes</button>
                         </fieldset>
+                        <p id="save-message" class="mb-0" role="status"></p>
+                        <button id="reload-ticket" class="btn btn-outline-primary mt-2" type="button" hidden>Reload latest ticket</button>
                     </form>
                 </section>
             </div>

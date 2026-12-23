@@ -14,8 +14,23 @@ export async function startLocalApp({ withTrackerTickets = true } = {}) {
     const { env } = await import('../src/config/env.js');
     if (env.supabaseUrl || env.supabaseSecretKey) throw new Error('Tests require local photo storage.');
     const db = new PGlite();
-    pool.query = (sql, params) => db.query(sql, params);
-    pool.connect = () => { throw new Error('Tests must use the in-memory database.'); };
+    // PGlite has one connection. Keep other requests out until the transaction releases it.
+    let available = Promise.resolve();
+    pool.connect = async () => {
+        const previous = available;
+        const { promise, resolve } = Promise.withResolvers();
+        available = promise;
+        await previous;
+        return { query: db.query.bind(db), release: resolve };
+    };
+    pool.query = async (sql, params) => {
+        const client = await pool.connect();
+        try {
+            return await client.query(sql, params);
+        } finally {
+            client.release();
+        }
+    };
     await db.exec(`
         CREATE TABLE session(sid text PRIMARY KEY, sess json, expire timestamp);
         CREATE TABLE users(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), full_name text,
@@ -34,6 +49,14 @@ export async function startLocalApp({ withTrackerTickets = true } = {}) {
             created_at timestamptz NOT NULL DEFAULT now(),
             updated_at timestamptz NOT NULL DEFAULT now()
         );
+        CREATE FUNCTION touch_ticket() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+            NEW.updated_at = now();
+            RETURN NEW;
+        END;
+        $$;
+        CREATE TRIGGER touch_ticket BEFORE UPDATE ON tickets
+            FOR EACH ROW EXECUTE FUNCTION touch_ticket();
         CREATE TABLE ticket_updates (
             id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
             ticket_id uuid NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,

@@ -1,5 +1,5 @@
 import * as adminTickets from '../services/admin-ticket.service.js';
-import { ticketFiltersSchema, ticketIdSchema } from '../validators/admin-ticket.validator.js';
+import { ticketFiltersSchema, ticketIdSchema, ticketUpdateSchema } from '../validators/admin-ticket.validator.js';
 import { parseOrThrow } from '../utils/validation.js';
 
 export async function analytics(req, res) {
@@ -14,4 +14,10 @@ export async function list(req, res) {
 export async function details(req, res) {
     const { id } = parseOrThrow(ticketIdSchema, req.params);
     res.json({ ticket: await adminTickets.getTicket(id) });
+}
+
+export async function update(req, res) {
+    const { id } = parseOrThrow(ticketIdSchema, req.params);
+    const changes = parseOrThrow(ticketUpdateSchema, req.body);
+    res.json({ ticket: await adminTickets.updateTicket(id, changes, req.session.user.id) });
 }

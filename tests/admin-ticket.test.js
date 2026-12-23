@@ -1,18 +1,24 @@
-import { test, before, after, beforeEach, afterEach } from 'node:test';
+import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { startLocalApp } from './local-app.js';
 
-let app, admin, member;
+let app, admin, member, adminHeaders;
 before(async () => {
     app = await startLocalApp({ withTrackerTickets: false });
     admin = await app.login('admin');
     member = await app.login('aina');
+    adminHeaders = await csrfHeaders(admin);
 });
 after(async () => app?.close());
 
-// Each test starts with the same empty ticket tables in PGlite.
-beforeEach(() => app.db.exec('BEGIN'));
-afterEach(() => app.db.exec('ROLLBACK'));
+// Cascade deletes history too, leaving each PATCH free to manage its own transaction.
+beforeEach(() => app.db.exec('DELETE FROM tickets'));
+
+async function csrfHeaders(cookie) {
+    const response = await fetch(app.url + '/api/auth/csrf-token', { headers: cookie ? { cookie } : {} });
+    const { csrfToken } = await response.json();
+    return { cookie: cookie || response.headers.get('set-cookie').split(';')[0], 'X-CSRF-Token': csrfToken };
+}
 
 function get(path, cookie) {
     return fetch(app.url + '/api/admin/' + path, { headers: cookie ? { cookie } : {} });
@@ -26,12 +32,12 @@ async function getAsAdmin(path) {
 }
 
 async function addTicket({ owner = 'Aina', category, status, createdAt = '2026-12-15T10:00:00Z',
-    location = 'Komtar', description = 'Construction work near the crossing' }) {
+    location = 'Komtar', description = 'Construction work near the crossing', imageUrl = null, updatedAt = createdAt }) {
     const { rows } = await app.db.query(`
-        INSERT INTO tickets (user_id, category, location, description, status, created_at)
-        SELECT id, $2, $3, $4, $5, $6 FROM users WHERE full_name = $1
+        INSERT INTO tickets (user_id, category, location, description, status, created_at, image_url, updated_at)
+        SELECT id, $2, $3, $4, $5, $6, $7, $8 FROM users WHERE full_name = $1
         RETURNING id, reference_no
-    `, [owner, category, location, description, status, createdAt]);
+    `, [owner, category, location, description, status, createdAt, imageUrl, updatedAt]);
     return rows[0];
 }
 
@@ -239,9 +245,7 @@ test('admin details return only the selected complaint fields, including full te
     const description = 'Drilling at the crossing near the station. '.repeat(8) + 'Gate <B> & platform 2.';
     const imageUrl = '/uploads/tickets/crossing.png';
     const updatedAt = '2026-12-16T09:15:00.000Z';
-    const row = await addTicket({ owner: 'Ben', category: 'noise', status: 'under_review', description });
-    await app.db.query('UPDATE tickets SET image_url = $2, updated_at = $3 WHERE id = $1',
-        [row.id, imageUrl, updatedAt]);
+    const row = await addTicket({ owner: 'Ben', category: 'noise', status: 'under_review', description, imageUrl, updatedAt });
     await addTicket({ category: 'dust', status: 'submitted' });
 
     assert.deepEqual(await getAsAdmin('tickets/' + row.id), {
@@ -256,6 +260,7 @@ test('admin details return only the selected complaint fields, including full te
             status: 'under_review',
             createdAt: '2026-12-15T10:00:00.000Z',
             updatedAt,
+            version: '0',
             updates: []
         }
     });
@@ -316,20 +321,21 @@ test('admin details return 404 for a valid UUID with no ticket', async () => {
     assert.equal(typeof (await response.json()).error, 'string');
 });
 
-test('new feedback opens by UUID for admins and by reference only for its submitting member', async () => {
-    const headers = { cookie: member };
-    const token = await fetch(app.url + '/api/auth/csrf-token', { headers });
-    const { csrfToken } = await token.json();
+async function submitFeedback() {
     const form = new FormData();
     form.append('category', 'access');
     form.append('location', 'Komtar');
     form.append('description', 'Construction barriers block the entrance.');
     const response = await fetch(app.url + '/api/feedback', {
-        method: 'POST', headers: { ...headers, 'X-CSRF-Token': csrfToken }, body: form
+        method: 'POST', headers: await csrfHeaders(member), body: form
     });
     assert.equal(response.status, 201);
-    const { ticket: saved } = await response.json();
+    return (await response.json()).ticket;
+}
 
+test('new feedback opens by UUID for admins and by reference only for its submitting member', async () => {
+    const headers = { cookie: member };
+    const saved = await submitFeedback();
     const { ticket } = await getAsAdmin('tickets/' + saved.id);
     assert.equal(ticket.referenceNo, saved.referenceNo);
     assert.equal(ticket.updates.length, 1);
@@ -344,4 +350,207 @@ test('new feedback opens by UUID for admins and by reference only for its submit
     const other = await app.login('ben');
     assert.equal((await fetch(tracker, { headers: { cookie: other } })).status, 404);
     assert.equal((await fetch(tracker, { headers: { cookie: admin } })).status, 403);
+});
+
+function patchTicket(id, body, headers = adminHeaders) {
+    return fetch(app.url + '/api/admin/tickets/' + id, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify(body)
+    });
+}
+
+async function save(ticket, changes) {
+    const response = await patchTicket(ticket.id, { version: ticket.version, ...changes });
+    assert.equal(response.status, 200);
+    const { ticket: saved } = await response.json();
+    assert.notEqual(saved.version, ticket.version);
+    assert.equal(saved.updates.length, ticket.updates.length + 1);
+    assert.deepEqual(saved.updates.slice(1), ticket.updates);
+    return saved;
+}
+
+test('one combined save records a trimmed reply from the signed-in admin and preserves complaint fields', async () => {
+    const { id } = await addTicket({ category: 'noise', status: 'submitted', imageUrl: '/uploads/tickets/sign.png' });
+    const { ticket } = await getAsAdmin('tickets/' + id);
+    const reply = "We're checking gate <B> & the $1 sign.";
+    const saved = await save(ticket, { status: 'under_review', category: 'safety', reply: '  ' + reply + '  ' });
+
+    assert.equal(saved.status, 'under_review');
+    assert.equal(saved.category, 'safety');
+    assert.equal(saved.categoryLabel, 'Safety Hazard');
+    for (const field of ['id', 'referenceNo', 'description', 'location', 'imageUrl', 'createdAt']) {
+        assert.equal(saved[field], ticket[field], field);
+    }
+    assert.notEqual(saved.updatedAt, ticket.updatedAt);
+    assert.deepEqual(await getAsAdmin('tickets/' + id), { ticket: saved });
+
+    const { rows } = await app.db.query(`
+        SELECT h.id::text AS version, h.status, h.message, h.created_at, u.full_name
+        FROM ticket_updates h JOIN users u ON u.id = h.updated_by
+        WHERE h.ticket_id = $1
+    `, [id]);
+    assert.deepEqual(rows, [{
+        version: saved.version, status: 'under_review', message: reply,
+        created_at: new Date(saved.updates[0].createdAt), full_name: 'Admin'
+    }]);
+    assert.equal(saved.updates[0].authorRole, 'admin');
+});
+
+test('reply-only saves allow 1000 characters and further replies with the same status', async () => {
+    const { id } = await addTicket({ category: 'dust', status: 'submitted' });
+    const { ticket } = await getAsAdmin('tickets/' + id);
+    const reply = 'a'.repeat(1000);
+    const first = await save(ticket, { reply });
+    const second = await save(first, { reply: 'The crew has arrived.' });
+    assert.equal(second.status, 'submitted');
+    assert.equal(second.category, 'dust');
+    assert.deepEqual(second.updates.map(u => u.message), ['The crew has arrived.', reply]);
+});
+
+test('empty submissions and unchanged status or category create no history', async () => {
+    const { id } = await addTicket({ category: 'noise', status: 'submitted' });
+    for (const changes of [{}, { reply: '' }, { reply: '  \t\n ' }, { status: 'submitted', category: 'noise' }]) {
+        assert.equal((await patchTicket(id, { version: '0', ...changes })).status, 400);
+    }
+    assert.deepEqual((await getAsAdmin('tickets/' + id)).ticket.updates, []);
+});
+
+test('invalid fields, excessive reply lengths and missing or malformed versions are rejected', async () => {
+    const { id } = await addTicket({ category: 'noise', status: 'submitted' });
+    const original = await getAsAdmin('tickets/' + id);
+    for (const invalid of [
+        { status: 'closed' }, { category: 'road' }, { reply: 'a'.repeat(1001) }, { reply: 42 }, { reply: 'a\0b' },
+        { version: undefined }, { version: 0 }, { version: '-1' }, { version: 'abc' },
+        { updatedBy: crypto.randomUUID() }, { userId: crypto.randomUUID() }, { description: 'Replaced' },
+        { imageUrl: '/other.png' }, { referenceNo: 'TK-9999' }, { createdAt: '2026-01-01' }
+    ]) {
+        const response = await patchTicket(id, { version: '0', status: 'resolved', ...invalid });
+        assert.equal(response.status, 400, Object.keys(invalid)[0]);
+    }
+    assert.deepEqual(await getAsAdmin('tickets/' + id), original);
+});
+
+test('updates reject an invalid ticket ID and distinguish a missing ticket', async () => {
+    const changes = { version: '0', status: 'resolved' };
+    assert.equal((await patchTicket('invalid', changes)).status, 400);
+    assert.equal((await patchTicket(crypto.randomUUID(), changes)).status, 404);
+});
+
+test('updates require both an admin session and its valid CSRF token', async () => {
+    const { id } = await addTicket({ category: 'safety', status: 'submitted' });
+    const changes = { version: '0', status: 'resolved' };
+    assert.equal((await patchTicket(id, changes, await csrfHeaders())).status, 401);
+    assert.equal((await patchTicket(id, changes, await csrfHeaders(member))).status, 403);
+    assert.equal((await patchTicket(id, changes, { cookie: admin })).status, 403);
+    assert.equal((await patchTicket(id, changes, { cookie: admin, 'X-CSRF-Token': 'invalid' })).status, 403);
+    const { ticket } = await getAsAdmin('tickets/' + id);
+    assert.equal(ticket.status, 'submitted');
+    assert.deepEqual(ticket.updates, []);
+});
+
+test('the browser client can retry after a failed CSRF token request', async t => {
+    const { api } = await import('../public/js/core/api.js');
+    const { id } = await addTicket({ category: 'dust', status: 'submitted' });
+    const localFetch = fetch;
+    let offline = true;
+    t.mock.method(globalThis, 'fetch', (path, options) => {
+        if (offline && path === '/api/auth/csrf-token') throw new TypeError('Offline');
+        return localFetch(app.url + path, { ...options, headers: { ...options.headers, cookie: admin } });
+    });
+
+    const changes = { version: '0', reply: 'Checking the station.' };
+    await assert.rejects(api.adminTickets.update(id, changes), { status: 0 });
+    offline = false;
+    const saved = await api.adminTickets.update(id, changes);
+    assert.deepEqual(saved.updates.map(update => update.message), [changes.reply]);
+});
+
+test('an open form cannot send its draft under a different administrator account', async t => {
+    const { api } = await import('../public/js/core/api.js?new-tab');
+    const { id } = await addTicket({ category: 'noise', status: 'submitted' });
+    const localFetch = fetch;
+    const requests = [];
+    t.mock.method(globalThis, 'fetch', (path, options) => {
+        requests.push(path);
+        return localFetch(app.url + path, { ...options, headers: { ...options.headers, cookie: admin } });
+    });
+    const previousAdminId = crypto.randomUUID();
+    const changes = { version: '0', reply: 'Draft from the previous account' };
+    await assert.rejects(api.adminTickets.update(id, changes, previousAdminId), { status: 401 });
+    assert.deepEqual(requests, ['/api/auth/csrf-token', '/api/auth/me']);
+    assert.deepEqual((await api.adminTickets.details(id)).updates, []);
+});
+
+test('two simultaneous copies of a reply produce one save and one conflict', async () => {
+    const { id } = await addTicket({ category: 'access', status: 'submitted' });
+    const changes = { version: '0', reply: 'Checking the entrance.' };
+    const responses = await Promise.all([patchTicket(id, changes), patchTicket(id, changes)]);
+    assert.deepEqual(responses.map(r => r.status).sort(), [200, 409]);
+    const { ticket } = await getAsAdmin('tickets/' + id);
+    assert.deepEqual(ticket.updates.map(u => u.message), [changes.reply]);
+});
+
+test('a stale tab cannot overwrite a newer reply even when the status has not changed', async () => {
+    const { id } = await submitFeedback();
+    const firstTab = await getAsAdmin('tickets/' + id);
+    const secondTab = await getAsAdmin('tickets/' + id);
+    const saved = await save(firstTab.ticket, { reply: 'The crew is on its way.' });
+    const stale = await patchTicket(id, { version: secondTab.ticket.version, status: 'resolved' });
+    assert.equal(stale.status, 409);
+    assert.match((await stale.json()).error, /reload/i);
+    assert.deepEqual(await getAsAdmin('tickets/' + id), { ticket: saved });
+});
+
+test('a failed history insert rolls back the entire save and permits a retry', async () => {
+    const { id } = await submitFeedback();
+    const { ticket } = await getAsAdmin('tickets/' + id);
+    const changes = { status: 'resolved', category: 'safety' };
+    // Force only the history write to fail in this disposable database.
+    await app.db.exec("ALTER TABLE ticket_updates ADD CONSTRAINT test_history_failure CHECK (status <> 'resolved')");
+    try {
+        const failed = await patchTicket(id, { version: ticket.version, ...changes });
+        assert.equal(failed.status, 400);
+        assert.doesNotMatch(await failed.text(), /test_history_failure|ticket_updates|23514/);
+        assert.deepEqual(await getAsAdmin('tickets/' + id), { ticket });
+    } finally {
+        await app.db.exec('ALTER TABLE ticket_updates DROP CONSTRAINT test_history_failure');
+    }
+    const saved = await save(ticket, changes);
+    assert.equal(saved.status, 'resolved');
+    assert.equal(saved.category, 'safety');
+    assert.equal(saved.updates[0].message, '');
+});
+
+test('status-only and category-only saves preserve replies in the owner tracker and refresh dashboard totals', async () => {
+    const { id, referenceNo } = await submitFeedback();
+    const { ticket } = await getAsAdmin('tickets/' + id);
+    const reviewed = await save(ticket, { status: 'under_review', reply: 'Review started.' });
+    const replied = await save(reviewed, { reply: 'Entrance cleared.' });
+    const recategorized = await save(replied, { category: 'safety' });
+    assert.equal(recategorized.status, 'under_review');
+    const resolved = await save(recategorized, { status: 'resolved' });
+    assert.equal(resolved.category, 'safety');
+
+    const url = app.url + '/api/tickets/' + referenceNo;
+    const own = await fetch(url, { headers: { cookie: member } });
+    assert.equal(own.status, 200);
+    const { ticket: tracked } = await own.json();
+    assert.equal(tracked.status, 'resolved');
+    assert.equal(tracked.category, 'safety');
+    assert.deepEqual(tracked.updates.map(u => [u.status, u.message]), [
+        ['resolved', ''], ['under_review', ''], ['under_review', 'Entrance cleared.'],
+        ['under_review', 'Review started.'], ['submitted', '']
+    ]);
+    const other = await app.login('ben');
+    assert.equal((await fetch(url, { headers: { cookie: other } })).status, 404);
+
+    const filters = { search: referenceNo, status: 'resolved', category: 'safety' };
+    assert.deepEqual(await matchingReferences(filters), [referenceNo]);
+    assert.deepEqual(await matchingReferences({ category: 'access' }), []);
+    assert.deepEqual((await getAsAdmin('analytics')).analytics, {
+        total: 1,
+        byStatus: { submitted: 0, under_review: 0, resolved: 1 },
+        byCategory: { noise: 0, dust: 0, access: 0, safety: 1 }
+    });
 });

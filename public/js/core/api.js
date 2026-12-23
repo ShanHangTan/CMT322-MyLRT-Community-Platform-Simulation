@@ -21,6 +21,7 @@
  *   GET    /api/admin/analytics            -> { analytics }              (admin)
  *   GET    /api/admin/tickets              -> { tickets: [...] }         (admin, optional search, status and category)
  *   GET    /api/admin/tickets/:id          -> { ticket }                (admin, includes history)
+ *   PATCH  /api/admin/tickets/:id          -> { ticket }                (admin, includes updated history)
  *   GET    /api/feedback/categories        -> { categories: [...] }      (member)
  *   POST   /api/feedback                   multipart/form-data           (member) -> 201 { ticket }
  */
@@ -32,9 +33,14 @@ import { mockBackend } from './mock-backend.js';
 
 let csrfTokenPromise = null;
 
-/** Fetch the CSRF token once and reuse it. The server checks it on every POST/PUT/DELETE. */
+/** Reuse the CSRF token for writes. A failed token request can be retried. */
 function getCsrfToken() {
-    csrfTokenPromise ??= request('GET', '/auth/csrf-token').then(data => data.csrfToken);
+    csrfTokenPromise ??= request('GET', '/auth/csrf-token')
+        .then(data => data.csrfToken)
+        .catch(error => {
+            csrfTokenPromise = null;
+            throw error;
+        });
     return csrfTokenPromise;
 }
 
@@ -143,6 +149,18 @@ const httpBackend = {
         },
         async details(id) {
             return (await request('GET', '/admin/tickets/' + encodeURIComponent(id))).ticket;
+        },
+        async update(id, changes, expectedAdminId) {
+            // Another tab may have signed in as a different admin since this page opened.
+            // Check after obtaining the session's token so a later switch also fails CSRF.
+            if (expectedAdminId) {
+                await getCsrfToken();
+                const active = await httpBackend.auth.me();
+                if (active?.role !== 'admin' || active.id !== expectedAdminId) {
+                    throw new ApiError(401, 'Your session has changed. Please sign in again.');
+                }
+            }
+            return (await request('PATCH', '/admin/tickets/' + encodeURIComponent(id), { json: changes })).ticket;
         }
     },
 
