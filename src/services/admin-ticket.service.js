@@ -1,5 +1,7 @@
 import { TICKET_CATEGORY_CODES } from '../config/constants.js';
 import * as tickets from '../repositories/admin-ticket.repository.js';
+import { HttpError } from '../utils/http-error.js';
+import { toTicket } from '../utils/mappers.js';
 
 export async function getAnalytics() {
     const byStatus = { submitted: 0, under_review: 0, resolved: 0 };
@@ -29,4 +31,10 @@ export async function listTickets(filters) {
         status: row.status,
         createdAt: row.created_at
     }));
+}
+
+export async function getTicket(id) {
+    const row = await tickets.findTicket(id);
+    if (!row) throw new HttpError(404, 'Ticket not found.');
+    return { ...toTicket(row), updatedAt: row.updated_at, updates: row.updates };
 }

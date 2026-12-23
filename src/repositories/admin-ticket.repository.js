@@ -30,3 +30,22 @@ export async function listTickets({ search = '', status = null, category = null 
     `, [search, reference, status, category]);
     return rows;
 }
+
+export async function findTicket(id) {
+    const { rows } = await query(`
+        SELECT t.id, t.reference_no, t.category, t.status, t.location, t.description,
+               t.image_url, t.created_at, t.updated_at,
+               COALESCE((
+                   SELECT json_agg(json_build_object(
+                       'status', u.status, 'message', u.message,
+                       'createdAt', u.created_at, 'authorRole', author.role
+                   ) ORDER BY u.created_at DESC, u.id DESC)
+                   FROM public.ticket_updates u
+                   LEFT JOIN public.users author ON author.id = u.updated_by
+                   WHERE u.ticket_id = t.id
+               ), '[]'::json) AS updates
+        FROM public.tickets t
+        WHERE t.id = $1
+    `, [id]);
+    return rows[0];
+}

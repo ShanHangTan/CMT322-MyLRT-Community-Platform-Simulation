@@ -2,14 +2,7 @@ import { api } from '../core/api.js';
 import { navbarReady } from '../core/navbar.js';
 import { el, icon, renderState } from '../core/dom.js';
 import { formatDateTime } from '../core/format.js';
-
-const categories = {
-    noise:  { label: 'Excessive Noise', color: '#0F4C81' },
-    dust:   { label: 'Dust & Air Quality', color: '#FFB703' },
-    access: { label: 'Blocked Access', color: '#6c757d' },
-    safety: { label: 'Safety Hazard', color: '#dc3545' }
-};
-const statuses = { submitted: 'Submitted', under_review: 'Under Review', resolved: 'Resolved' };
+import { categories, ticketBadge, addTicketOptions } from '../core/ticket.js';
 
 const categoryState = document.querySelector('#category-state');
 const ticketState = document.querySelector('#ticket-state');
@@ -69,17 +62,10 @@ function showAnalytics({ total, byStatus, byCategory }) {
 }
 
 function ticketRow(ticket) {
-    const badge = el('span', {
-        class: 'ticket-badge',
-        dataset: { status: ticket.status },
-        text: statuses[ticket.status]
-    });
-    // The current detail page still shows a demo ticket. Keep review disabled until it accepts an ID.
-    const review = el('button', {
-        type: 'button', class: 'review-link', disabled: true,
-        dataset: { ticketId: ticket.id },
+    const review = el('a', {
+        class: 'review-link',
+        href: 'admin-ticket.html?id=' + encodeURIComponent(ticket.id),
         'aria-label': 'Review ticket ' + ticket.referenceNo,
-        title: 'Ticket review is not available yet',
         text: 'Review ticket'
     });
 
@@ -92,7 +78,7 @@ function ticketRow(ticket) {
             review
         ),
         el('td', { text: categories[ticket.category]?.label ?? 'Category unavailable' }),
-        el('td', {}, badge)
+        el('td', {}, ticketBadge(ticket.status))
     );
 }
 
@@ -149,12 +135,7 @@ function loadAnalytics() {
 }
 
 if ((await navbarReady).allowed) {
-    for (const [code, label] of Object.entries(statuses)) {
-        statusFilter.append(el('option', { value: code, text: label }));
-    }
-    for (const [code, { label }] of Object.entries(categories)) {
-        categoryFilter.append(el('option', { value: code, text: label }));
-    }
+    addTicketOptions(statusFilter, categoryFilter);
 
     filterForm.addEventListener('submit', event => {
         event.preventDefault();

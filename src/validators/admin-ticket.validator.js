@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { TICKET_CATEGORY_CODES } from '../config/constants.js';
+import { isUuid } from '../utils/validation.js';
+
+export const ticketIdSchema = z.object({
+    id: z.string().refine(isUuid, 'Invalid ticket ID.')
+});
 
 export const ticketFiltersSchema = z.strictObject({
     search: z.string('Search must be a single text value.')

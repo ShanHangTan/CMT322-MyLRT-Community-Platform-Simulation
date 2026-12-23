@@ -234,3 +234,114 @@ test('the dashboard sends all filters even without URLSearchParams.size', async 
     const tickets = await api.adminTickets.list({ ...filters, search: '#2 & ramp' });
     assert.deepEqual(tickets.map(ticket => ticket.id), [match.id]);
 });
+
+test('admin details return only the selected complaint fields, including full text and photo', async () => {
+    const description = 'Drilling at the crossing near the station. '.repeat(8) + 'Gate <B> & platform 2.';
+    const imageUrl = '/uploads/tickets/crossing.png';
+    const updatedAt = '2026-12-16T09:15:00.000Z';
+    const row = await addTicket({ owner: 'Ben', category: 'noise', status: 'under_review', description });
+    await app.db.query('UPDATE tickets SET image_url = $2, updated_at = $3 WHERE id = $1',
+        [row.id, imageUrl, updatedAt]);
+    await addTicket({ category: 'dust', status: 'submitted' });
+
+    assert.deepEqual(await getAsAdmin('tickets/' + row.id), {
+        ticket: {
+            id: row.id,
+            referenceNo: row.reference_no,
+            category: 'noise',
+            categoryLabel: 'Excessive Noise',
+            location: 'Komtar',
+            description,
+            imageUrl,
+            status: 'under_review',
+            createdAt: '2026-12-15T10:00:00.000Z',
+            updatedAt,
+            updates: []
+        }
+    });
+});
+
+test('history stays with its ticket and keeps same-status replies, newest time then highest ID first', async () => {
+    const first = await addTicket({ category: 'access', status: 'resolved' });
+    const other = await addTicket({ owner: 'Ben', category: 'dust', status: 'under_review' });
+    const submitted = '2026-12-15T10:00:00Z';
+    const reviewed = '2026-12-15T11:00:00Z';
+    const resolved = '2026-12-15T12:00:00Z';
+    // Insert the newest event first so sorting by ID alone would give the wrong result.
+    await app.db.query(`
+        INSERT INTO ticket_updates (ticket_id, status, message, updated_by, created_at)
+        VALUES ($1, 'resolved', NULL, NULL, $5),
+               ($1, 'submitted', '', (SELECT user_id FROM tickets WHERE id = $1), $3),
+               ($1, 'under_review', 'Checking', (SELECT id FROM users WHERE role = 'admin'), $4),
+               ($1, 'under_review', 'Team on site', (SELECT id FROM users WHERE role = 'admin'), $4),
+               ($2, 'under_review', 'Separate complaint', NULL, $4)
+    `, [first.id, other.id, submitted, reviewed, resolved]);
+
+    const { ticket } = await getAsAdmin('tickets/' + first.id);
+    assert.equal(ticket.imageUrl, '');
+    const updates = ticket.updates.map(update => ({ ...update, createdAt: new Date(update.createdAt) }));
+    assert.deepEqual(updates, [
+        { status: 'resolved', message: null, authorRole: null, createdAt: new Date(resolved) },
+        { status: 'under_review', message: 'Team on site', authorRole: 'admin', createdAt: new Date(reviewed) },
+        { status: 'under_review', message: 'Checking', authorRole: 'admin', createdAt: new Date(reviewed) },
+        { status: 'submitted', message: '', authorRole: 'member', createdAt: new Date(submitted) }
+    ]);
+
+    const second = await getAsAdmin('tickets/' + other.id);
+    assert.equal(second.ticket.referenceNo, other.reference_no);
+    assert.deepEqual(second.ticket.updates.map(update => update.message), ['Separate complaint']);
+    assert.equal(second.ticket.updates[0].authorRole, null);
+});
+
+test('admin details reject visitors and even the member who owns the ticket', async () => {
+    const ticket = await addTicket({ category: 'safety', status: 'submitted' });
+    for (const path of ['tickets/' + ticket.id, 'tickets/invalid']) {
+        assert.equal((await get(path)).status, 401);
+        assert.equal((await get(path, member)).status, 403);
+    }
+});
+
+test('admin details require a valid UUID, even when the reference exists', async () => {
+    const ticket = await addTicket({ category: 'dust', status: 'submitted' });
+    for (const id of [ticket.reference_no, ticket.id.slice(1), 'invalid']) {
+        const response = await get('tickets/' + id, admin);
+        assert.equal(response.status, 400);
+        assert.equal(typeof (await response.json()).error, 'string');
+    }
+});
+
+test('admin details return 404 for a valid UUID with no ticket', async () => {
+    const response = await get('tickets/' + crypto.randomUUID(), admin);
+    assert.equal(response.status, 404);
+    assert.equal(typeof (await response.json()).error, 'string');
+});
+
+test('new feedback opens by UUID for admins and by reference only for its submitting member', async () => {
+    const headers = { cookie: member };
+    const token = await fetch(app.url + '/api/auth/csrf-token', { headers });
+    const { csrfToken } = await token.json();
+    const form = new FormData();
+    form.append('category', 'access');
+    form.append('location', 'Komtar');
+    form.append('description', 'Construction barriers block the entrance.');
+    const response = await fetch(app.url + '/api/feedback', {
+        method: 'POST', headers: { ...headers, 'X-CSRF-Token': csrfToken }, body: form
+    });
+    assert.equal(response.status, 201);
+    const { ticket: saved } = await response.json();
+
+    const { ticket } = await getAsAdmin('tickets/' + saved.id);
+    assert.equal(ticket.referenceNo, saved.referenceNo);
+    assert.equal(ticket.updates.length, 1);
+    assert.equal(ticket.updates[0].status, 'submitted');
+    assert.equal(ticket.updates[0].authorRole, 'member');
+    assert.equal(ticket.updates[0].message, '');
+
+    const tracker = app.url + '/api/tickets/' + saved.referenceNo;
+    const own = await fetch(tracker, { headers });
+    assert.equal(own.status, 200);
+    assert.equal((await own.json()).ticket.description, ticket.description);
+    const other = await app.login('ben');
+    assert.equal((await fetch(tracker, { headers: { cookie: other } })).status, 404);
+    assert.equal((await fetch(tracker, { headers: { cookie: admin } })).status, 403);
+});

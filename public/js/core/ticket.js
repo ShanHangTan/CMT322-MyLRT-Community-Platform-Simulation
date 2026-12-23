@@ -1,25 +1,26 @@
-// All three pages use the same key for this one sample complaint.
-const ticketKey = "mylrtTicket1042";
-const sampleTicket = {
-    category: "Excessive Noise",
-    status: "Under Review",
-    reply: "Thanks for reporting the noise. We're checking with the crew on Jalan Macalister and will update this ticket once we hear back."
-};
+import { el } from './dom.js';
 
-function readTicket() {
-    try {
-        const saved = JSON.parse(localStorage.getItem(ticketKey));
-        const categories = ["Excessive Noise", "Dust & Air Quality", "Blocked Access", "Safety Hazard"];
-        const statuses = ["Submitted", "Under Review", "Resolved"];
-        if (saved && categories.includes(saved.category) && statuses.includes(saved.status) && typeof saved.reply === "string") {
-            return saved;
-        }
-    } catch {
-        // A browser may block storage or contain an unreadable practice record.
-    }
-    return sampleTicket;
+export const categories = {
+    noise:  { label: 'Excessive Noise', color: '#0F4C81' },
+    dust:   { label: 'Dust & Air Quality', color: '#FFB703' },
+    access: { label: 'Blocked Access', color: '#6c757d' },
+    safety: { label: 'Safety Hazard', color: '#dc3545' }
+};
+const statuses = { submitted: 'Submitted', under_review: 'Under Review', resolved: 'Resolved' };
+
+export function ticketBadge(status) {
+    return el('span', {
+        class: 'ticket-badge',
+        dataset: { status },
+        text: statuses[status]
+    });
 }
 
-function saveTicket(ticket) {
-    localStorage.setItem(ticketKey, JSON.stringify(ticket));
+export function addTicketOptions(statusField, categoryField) {
+    for (const [code, label] of Object.entries(statuses)) {
+        statusField.append(el('option', { value: code, text: label }));
+    }
+    for (const [code, { label }] of Object.entries(categories)) {
+        categoryField.append(el('option', { value: code, text: label }));
+    }
 }

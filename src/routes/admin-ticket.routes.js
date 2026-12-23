@@ -7,5 +7,6 @@ const adminOnly = requireRole('admin');
 
 router.get('/analytics', adminOnly, adminTickets.analytics);
 router.get('/tickets', adminOnly, adminTickets.list);
+router.get('/tickets/:id', adminOnly, adminTickets.details);
 
 export default router;
