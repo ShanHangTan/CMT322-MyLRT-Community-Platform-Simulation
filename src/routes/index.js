@@ -4,12 +4,9 @@
  * Every API request passes through these steps, in this order:
  *   rate limit -> no-cache header -> session (who are you?) -> read JSON body
  *   -> CSRF check (POST/PUT/DELETE only) -> the route itself
- *
- * To add your teammates' ticket API later:
- *   import ticketRoutes from './ticket.routes.js';
- *   api.use('/tickets', ticketRoutes);
  */
 import express, { Router } from 'express';
+import ticketRoutes from './ticket.routes.js';
 import authRoutes from './auth.routes.js';
 import feedbackRoutes from './feedback.routes.js';
 import { publicAnnouncementRoutes, adminAnnouncementRoutes } from './announcement.routes.js';
@@ -29,6 +26,7 @@ api.use(sessionMiddleware);
 api.use(express.json({ limit: '20kb' }));  // login/register bodies are tiny; refuse huge ones
 api.use(csrfProtection);                    // GET/HEAD/OPTIONS are skipped automatically
 
+api.use('/tickets', ticketRoutes);
 api.use('/auth', authRoutes);
 api.use('/announcements', publicAnnouncementRoutes);
 api.use('/admin/announcements', adminAnnouncementRoutes);

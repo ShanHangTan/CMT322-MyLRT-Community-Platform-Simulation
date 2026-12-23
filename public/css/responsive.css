@@ -1,0 +1,15 @@
+/* Keep long locations and replies inside their cards on small screens. */
+@media (max-width: 991px) {
+    main :is(.card, .row > *, .table-scroll, .table-responsive) { min-width: 0; }
+    main :is(p, dd, h1, h2, h3, td, .alert) { overflow-wrap: anywhere; }
+    main :is(img, video, canvas, input, select, textarea) { max-width: 100%; }
+    .table-scroll, .table-responsive { max-width: 100%; overflow-x: auto; }
+}
+@media (max-width: 575px) {
+    main .btn { white-space: normal; }
+    main :is(input, select, textarea).form-control { font-size: 1rem; }
+}
+@media (max-width: 767px) {
+    .project-context .row.g-5 { --bs-gutter-x: 1.5rem; }
+    main .transit-line { margin-inline: 1.25rem; }
+}
