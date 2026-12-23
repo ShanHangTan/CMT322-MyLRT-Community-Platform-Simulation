@@ -51,21 +51,29 @@
         <div class="overview-layout">
             <section class="admin-card" aria-labelledby="reports-heading">
                 <h2 id="reports-heading">Reported tickets</h2>
-                <div class="ticket-controls d-flex flex-wrap justify-content-between gap-2 mb-3">
-                    <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
-                        <input type="search" class="form-control border-start-0 ps-0" placeholder="Search ID, location, or issue..."
-                               aria-label="Search tickets" title="Ticket search is not available yet" disabled>
-                    </div>
-                    <div class="d-flex flex-wrap gap-2">
-                        <select id="ticketStatusFilter" class="form-select form-select-sm w-auto" aria-label="Filter by status" disabled>
-                            <option value="">All Statuses</option>
-                        </select>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" title="CSV export is not available yet" disabled>
-                            <i class="bi bi-cloud-download me-1"></i> Export CSV
+                <form id="ticketFilters" class="ticket-controls mb-3" role="search" aria-label="Filter reported tickets" inert>
+                    <div class="input-group input-group-sm mb-2">
+                        <input type="search" id="ticketSearch" class="form-control" maxlength="200"
+                               placeholder="Ref, location or issue" aria-label="Search by ticket reference, location or description">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search me-1" aria-hidden="true"></i> Search
                         </button>
                     </div>
-                </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <select id="ticketStatusFilter" class="form-select form-select-sm" aria-label="Filter by status">
+                            <option value="">All Statuses</option>
+                        </select>
+                        <select id="ticketCategoryFilter" class="form-select form-select-sm" aria-label="Filter by category">
+                            <option value="">All Categories</option>
+                        </select>
+                        <div class="d-flex gap-2">
+                            <button type="button" id="clearTicketFilters" class="btn btn-sm btn-outline-secondary">Clear filters</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" title="CSV export is not available yet" disabled>
+                                <i class="bi bi-cloud-download me-1"></i> Export CSV
+                            </button>
+                        </div>
+                    </div>
+                </form>
 
                 <div id="ticket-state" aria-live="polite"></div>
                 <div class="table-scroll">

@@ -30,7 +30,7 @@ main a { color: var(--primary-navy); text-decoration: underline; }
 .stat-total { color: white; background: var(--primary-navy); border-bottom: 4px solid var(--accent-yellow); }
 
 .overview-layout { grid-template-columns: 2fr 1fr; align-items: start; }
-.ticket-controls .input-group { max-width: 300px; }
+.ticket-controls .form-select { width: auto; flex-grow: 1; }
 .chart-container { position: relative; height: 230px; }
 .category-list i { font-size: .75rem; }
 .table-scroll { overflow-x: auto; }

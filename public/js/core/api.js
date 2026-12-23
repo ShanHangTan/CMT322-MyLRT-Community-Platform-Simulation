@@ -19,7 +19,7 @@
  *   POST   /api/admin/announcements        multipart/form-data           (admin)
  *   PUT    /api/admin/announcements/:id    multipart/form-data           (admin)
  *   GET    /api/admin/analytics            -> { analytics }              (admin)
- *   GET    /api/admin/tickets              -> { tickets: [...] }         (admin)
+ *   GET    /api/admin/tickets              -> { tickets: [...] }         (admin, optional search, status and category)
  *   GET    /api/feedback/categories        -> { categories: [...] }      (member)
  *   POST   /api/feedback                   multipart/form-data           (member) -> 201 { ticket }
  */
@@ -135,8 +135,10 @@ const httpBackend = {
         async analytics() {
             return (await request('GET', '/admin/analytics')).analytics;
         },
-        async list() {
-            return (await request('GET', '/admin/tickets')).tickets;
+        async list(filters = {}) {
+            const params = new URLSearchParams(filters).toString();
+            const query = params ? '?' + params : '';
+            return (await request('GET', '/admin/tickets' + query)).tickets;
         }
     },
 

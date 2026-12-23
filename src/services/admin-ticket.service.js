@@ -18,8 +18,8 @@ export async function getAnalytics() {
     return { total, byStatus, byCategory };
 }
 
-export async function listTickets() {
-    const rows = await tickets.listTickets();
+export async function listTickets(filters) {
+    const rows = await tickets.listTickets(filters);
     return rows.map(row => ({
         id: row.id,
         referenceNo: row.reference_no,

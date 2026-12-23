@@ -14,7 +14,11 @@ const statuses = { submitted: 'Submitted', under_review: 'Under Review', resolve
 const categoryState = document.querySelector('#category-state');
 const ticketState = document.querySelector('#ticket-state');
 const table = document.querySelector('#ticket-table');
+const filterForm = document.querySelector('#ticketFilters');
+const searchInput = document.querySelector('#ticketSearch');
 const statusFilter = document.querySelector('#ticketStatusFilter');
+const categoryFilter = document.querySelector('#ticketCategoryFilter');
+let latestRequest = 0;
 
 function showAnalytics({ total, byStatus, byCategory }) {
     document.querySelector('#total-count').textContent = total;
@@ -92,31 +96,40 @@ function ticketRow(ticket) {
     );
 }
 
-function showTickets(tickets) {
-    for (const [code, label] of Object.entries(statuses)) {
-        statusFilter.append(el('option', { value: code, text: label }));
-    }
-    statusFilter.disabled = tickets.length === 0;
+async function loadTickets() {
+    const filters = {};
+    const search = searchInput.value.trim();
+    if (search) filters.search = search;
+    if (statusFilter.value) filters.status = statusFilter.value;
+    if (categoryFilter.value) filters.category = categoryFilter.value;
 
-    function showRows() {
-        const status = statusFilter.value;
-        const matches = tickets.filter(ticket => !status || ticket.status === status);
-        table.tBodies[0].replaceChildren(...matches.map(ticketRow));
-        table.hidden = matches.length === 0;
-        if (table.hidden) {
+    const requestId = ++latestRequest;
+    table.hidden = true;
+    table.tBodies[0].replaceChildren();
+    renderState(ticketState, { kind: 'loading', title: 'Loading tickets…' });
+
+    try {
+        const tickets = await api.adminTickets.list(filters);
+        // A newer search may have finished while this request was in flight.
+        if (requestId !== latestRequest) return;
+
+        if (!tickets.length) {
             renderState(ticketState, {
-                title: status ? 'No tickets with this status.' : 'No tickets have been submitted yet.'
+                title: Object.keys(filters).length ? 'No tickets match these filters.' : 'No tickets have been submitted yet.'
             });
-        } else {
-            ticketState.replaceChildren();
+            return;
         }
-    }
 
-    statusFilter.addEventListener('change', showRows);
-    showRows();
+        ticketState.replaceChildren();
+        table.tBodies[0].append(...tickets.map(ticketRow));
+        table.hidden = false;
+    } catch (error) {
+        if (requestId !== latestRequest) return;
+        showError(ticketState, 'Could not load tickets.', error, loadTickets);
+    }
 }
 
-function showError(container, title, error) {
+function showError(container, title, error, retry) {
     if (error.status === 401 || error.status === 403) {
         document.querySelector('main').hidden = true;
         location.replace(error.status === 401 ? 'login.html?next=admin-monitoring.html' : 'dashboard.html');
@@ -125,18 +138,38 @@ function showError(container, title, error) {
     renderState(container, {
         kind: 'error', title,
         text: error.status === 0 ? error.message : 'Please try again.',
-        action: { label: 'Retry', onClick: () => location.reload() }
+        action: { label: 'Retry', onClick: retry }
     });
 }
 
-renderState(categoryState, { kind: 'loading', title: 'Loading statistics…' });
-renderState(ticketState, { kind: 'loading', title: 'Loading tickets…' });
+function loadAnalytics() {
+    renderState(categoryState, { kind: 'loading', title: 'Loading statistics…' });
+    api.adminTickets.analytics().then(showAnalytics)
+        .catch(error => showError(categoryState, 'Could not load statistics.', error, loadAnalytics));
+}
 
 if ((await navbarReady).allowed) {
-    api.adminTickets.analytics().then(showAnalytics)
-        .catch(error => showError(categoryState, 'Could not load statistics.', error));
-    api.adminTickets.list().then(showTickets)
-        .catch(error => showError(ticketState, 'Could not load tickets.', error));
+    for (const [code, label] of Object.entries(statuses)) {
+        statusFilter.append(el('option', { value: code, text: label }));
+    }
+    for (const [code, { label }] of Object.entries(categories)) {
+        categoryFilter.append(el('option', { value: code, text: label }));
+    }
+
+    filterForm.addEventListener('submit', event => {
+        event.preventDefault();
+        loadTickets();
+    });
+    statusFilter.addEventListener('change', loadTickets);
+    categoryFilter.addEventListener('change', loadTickets);
+    document.querySelector('#clearTicketFilters').addEventListener('click', () => {
+        filterForm.reset();
+        loadTickets();
+    });
+
+    filterForm.inert = false;
+    loadAnalytics();
+    loadTickets();
 }
 
 // Recheck the session before showing private data on browser Back.
