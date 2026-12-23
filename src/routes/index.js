@@ -8,6 +8,7 @@
 import express, { Router } from 'express';
 import ticketRoutes from './ticket.routes.js';
 import authRoutes from './auth.routes.js';
+import feedbackRoutes from './feedback.routes.js';
 import { publicAnnouncementRoutes, adminAnnouncementRoutes } from './announcement.routes.js';
 import { apiLimiter } from '../middleware/rate-limit.js';
 import { sessionMiddleware } from '../middleware/session.js';
@@ -29,6 +30,7 @@ api.use('/tickets', ticketRoutes);
 api.use('/auth', authRoutes);
 api.use('/announcements', publicAnnouncementRoutes);
 api.use('/admin/announcements', adminAnnouncementRoutes);
+api.use('/feedback', feedbackRoutes);
 
 api.use(notFound); // any other /api/... address
 

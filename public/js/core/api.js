@@ -18,6 +18,8 @@
  *   GET    /api/admin/announcements        -> { announcements: [...] }   (admin, all statuses)
  *   POST   /api/admin/announcements        multipart/form-data           (admin)
  *   PUT    /api/admin/announcements/:id    multipart/form-data           (admin)
+ *   GET    /api/feedback/categories        -> { categories: [...] }      (member)
+ *   POST   /api/feedback                   multipart/form-data           (member) -> 201 { ticket }
  */
 import { CONFIG } from './config.js';
 import { ApiError } from './api-error.js';
@@ -145,6 +147,20 @@ const httpBackend = {
         },
         async update(id, payload) {
             return (await request('PUT', `/admin/announcements/${encodeURIComponent(id)}`, { formData: toFormData(payload) })).announcement;
+        }
+    },
+
+    feedback: {
+        async categories() {
+            return (await request('GET', '/feedback/categories')).categories;
+        },
+        async submit({ category, location, description, photoFile = null }) {
+            const formData = new FormData();
+            formData.append('category', category);
+            formData.append('location', location);
+            formData.append('description', description);
+            if (photoFile) formData.append('photo', photoFile);
+            return (await request('POST', '/feedback', { formData })).ticket;
         }
     }
 };
