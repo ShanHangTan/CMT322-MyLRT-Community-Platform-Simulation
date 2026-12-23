@@ -18,6 +18,8 @@
  *   GET    /api/admin/announcements        -> { announcements: [...] }   (admin, all statuses)
  *   POST   /api/admin/announcements        multipart/form-data           (admin)
  *   PUT    /api/admin/announcements/:id    multipart/form-data           (admin)
+ *   GET    /api/admin/analytics            -> { analytics }              (admin)
+ *   GET    /api/admin/tickets              -> { tickets: [...] }         (admin)
  *   GET    /api/feedback/categories        -> { categories: [...] }      (member)
  *   POST   /api/feedback                   multipart/form-data           (member) -> 201 { ticket }
  */
@@ -126,6 +128,15 @@ const httpBackend = {
         },
         async details(reference) {
             return (await request('GET', '/tickets/' + encodeURIComponent(reference))).ticket;
+        }
+    },
+
+    adminTickets: {
+        async analytics() {
+            return (await request('GET', '/admin/analytics')).analytics;
+        },
+        async list() {
+            return (await request('GET', '/admin/tickets')).tickets;
         }
     },
 
