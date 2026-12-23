@@ -6,6 +6,7 @@
  *   -> CSRF check (POST/PUT/DELETE only) -> the route itself
  */
 import express, { Router } from 'express';
+import adminTicketRoutes from './admin-ticket.routes.js';
 import ticketRoutes from './ticket.routes.js';
 import authRoutes from './auth.routes.js';
 import feedbackRoutes from './feedback.routes.js';
@@ -30,6 +31,7 @@ api.use('/tickets', ticketRoutes);
 api.use('/auth', authRoutes);
 api.use('/announcements', publicAnnouncementRoutes);
 api.use('/admin/announcements', adminAnnouncementRoutes);
+api.use('/admin', adminTicketRoutes);
 api.use('/feedback', feedbackRoutes);
 
 api.use(notFound); // any other /api/... address
