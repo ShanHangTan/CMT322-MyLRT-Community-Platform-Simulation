@@ -11,6 +11,12 @@ export async function list(req, res) {
     res.json({ tickets: await adminTickets.listTickets(filters) });
 }
 
+export async function exportCsv(req, res) {
+    const filters = parseOrThrow(ticketFiltersSchema, req.query);
+    const { csv, filename, count } = await adminTickets.exportCsv(filters);
+    res.attachment(filename).set('X-Ticket-Count', String(count)).send(csv);
+}
+
 export async function details(req, res) {
     const { id } = parseOrThrow(ticketIdSchema, req.params);
     res.json({ ticket: await adminTickets.getTicket(id) });

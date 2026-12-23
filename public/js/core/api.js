@@ -20,6 +20,7 @@
  *   PUT    /api/admin/announcements/:id    multipart/form-data           (admin)
  *   GET    /api/admin/analytics            -> { analytics }              (admin)
  *   GET    /api/admin/tickets              -> { tickets: [...] }         (admin, optional search, status and category)
+ *   GET    /api/admin/export-csv           -> CSV download               (admin, same ticket filters)
  *   GET    /api/admin/tickets/:id          -> { ticket }                (admin, includes history)
  *   PATCH  /api/admin/tickets/:id          -> { ticket }                (admin, includes updated history)
  *   GET    /api/feedback/categories        -> { categories: [...] }      (member)
@@ -50,8 +51,8 @@ function getCsrfToken() {
  * - Non-GET requests carry the X-CSRF-Token header.
  * - Errors become ApiError with the server's message.
  */
-async function request(method, path, { json, formData } = {}) {
-    const headers = { Accept: 'application/json' };
+async function request(method, path, { json, formData, csv = false } = {}) {
+    const headers = { Accept: csv ? 'text/csv' : 'application/json' };
     let body;
 
     if (json !== undefined) {
@@ -72,6 +73,8 @@ async function request(method, path, { json, formData } = {}) {
         throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.');
     }
 
+    // CSV errors still use the normal JSON error handler.
+    if (csv && response.ok) return response;
     const data = response.status === 204 ? null : await response.json().catch(() => null);
 
     if (!response.ok) {
@@ -93,6 +96,11 @@ function toFormData(payload) {
         }
     }
     return formData;
+}
+
+function ticketQuery(filters) {
+    const params = new URLSearchParams(filters).toString();
+    return params ? '?' + params : '';
 }
 
 const httpBackend = {
@@ -143,9 +151,21 @@ const httpBackend = {
             return (await request('GET', '/admin/analytics')).analytics;
         },
         async list(filters = {}) {
-            const params = new URLSearchParams(filters).toString();
-            const query = params ? '?' + params : '';
-            return (await request('GET', '/admin/tickets' + query)).tickets;
+            return (await request('GET', '/admin/tickets' + ticketQuery(filters))).tickets;
+        },
+        async exportCsv(filters = {}) {
+            const response = await request('GET', '/admin/export-csv' + ticketQuery(filters), { csv: true });
+            const type = response.headers.get('Content-Type');
+            const disposition = response.headers.get('Content-Disposition');
+            const filename = /^attachment;\s*filename=("?)(myLRT-tickets-\d{4}-\d{2}-\d{2}\.csv)\1$/i.exec(disposition)?.[2];
+            const count = response.headers.get('X-Ticket-Count');
+            if (response.status !== 200 || !/^text\/csv;\s*charset=utf-8$/i.test(type) || !filename || !/^\d+$/.test(count)) {
+                throw new ApiError(502, 'Invalid CSV response.');
+            }
+            // Keep the original bytes, including the UTF-8 marker used by Excel.
+            const blob = await response.blob();
+            if (!blob.size) throw new ApiError(502, 'The CSV file was empty.');
+            return { blob, filename, count: Number(count) };
         },
         async details(id) {
             return (await request('GET', '/admin/tickets/' + encodeURIComponent(id))).ticket;

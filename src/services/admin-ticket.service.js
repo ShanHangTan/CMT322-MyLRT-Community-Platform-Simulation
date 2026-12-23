@@ -1,4 +1,4 @@
-import { TICKET_CATEGORY_CODES } from '../config/constants.js';
+import { TICKET_CATEGORIES, TICKET_CATEGORY_CODES } from '../config/constants.js';
 import { pool } from '../config/db.js';
 import * as tickets from '../repositories/admin-ticket.repository.js';
 import { HttpError } from '../utils/http-error.js';
@@ -32,6 +32,38 @@ export async function listTickets(filters) {
         status: row.status,
         createdAt: row.created_at
     }));
+}
+
+const statusLabels = { submitted: 'Submitted', under_review: 'Under Review', resolved: 'Resolved' };
+const timeZone = 'Asia/Kuala_Lumpur';
+const reportTime = new Intl.DateTimeFormat('en-MY', {
+    timeZone, day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'
+});
+
+function csvCell(value) {
+    let text = String(value ?? '');
+    // Keep formulas and leading control characters as text, even after spaces.
+    if (/^\s*[\p{Cc}\p{Cf}=+\-@＝＋－＠]/u.test(text)) text = "'" + text;
+    return '"' + text.replaceAll('"', '""') + '"';
+}
+
+export async function exportCsv(filters) {
+    const rows = await tickets.listTickets(filters, { forExport: true });
+    const report = [
+        ['Ticket Reference', 'Category', 'Location', 'Description', 'Status', 'Submitted Date', 'Last Updated Date']
+    ];
+    for (const row of rows) {
+        report.push([
+            row.reference_no, TICKET_CATEGORIES[row.category], row.location, row.description,
+            statusLabels[row.status],
+            row.created_at ? reportTime.format(row.created_at) : '',
+            row.updated_at ? reportTime.format(row.updated_at) : ''
+        ]);
+    }
+
+    const csv = '\uFEFF' + report.map(fields => fields.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    const today = new Date().toLocaleDateString('en-CA', { timeZone });
+    return { csv, filename: `myLRT-tickets-${today}.csv`, count: rows.length };
 }
 
 function ticketDetails(row) {

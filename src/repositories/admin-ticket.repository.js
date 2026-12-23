@@ -10,13 +10,14 @@ export async function countTickets() {
     return rows;
 }
 
-export async function listTickets({ search = '', status = null, category = null } = {}) {
+export async function listTickets({ search = '', status = null, category = null } = {}, { forExport = false } = {}) {
+    // Only the selected columns differ. Both views share the filters and ordering.
+    const columns = forExport ? 'description, updated_at' : 'id, LEFT(description, 120) AS issue';
     // Remove the display prefix only for references. A lone '#' must not match every reference.
     const reference = search.replace(/^#/, '') || null;
     // strpos matches literal text, including '%' and '_'.
     const { rows } = await query(`
-        SELECT id, reference_no, category, location, LEFT(description, 120) AS issue,
-               status, created_at
+        SELECT reference_no, category, location, status, created_at, ${columns}
         FROM public.tickets
         WHERE (
             $1::text = ''

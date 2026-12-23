@@ -11,7 +11,10 @@ const filterForm = document.querySelector('#ticketFilters');
 const searchInput = document.querySelector('#ticketSearch');
 const statusFilter = document.querySelector('#ticketStatusFilter');
 const categoryFilter = document.querySelector('#ticketCategoryFilter');
+const exportButton = document.querySelector('#exportCsv');
+const exportState = document.querySelector('#export-state');
 let latestRequest = 0;
+let appliedFilters = null;
 
 function showAnalytics({ total, byStatus, byCategory }) {
     document.querySelector('#total-count').textContent = total;
@@ -90,6 +93,9 @@ async function loadTickets() {
     if (categoryFilter.value) filters.category = categoryFilter.value;
 
     const requestId = ++latestRequest;
+    appliedFilters = null;
+    exportButton.disabled = true;
+    exportState.replaceChildren();
     table.hidden = true;
     table.tBodies[0].replaceChildren();
     renderState(ticketState, { kind: 'loading', title: 'Loading tickets…' });
@@ -109,9 +115,40 @@ async function loadTickets() {
         ticketState.replaceChildren();
         table.tBodies[0].append(...tickets.map(ticketRow));
         table.hidden = false;
+        appliedFilters = filters;
+        exportButton.disabled = false;
     } catch (error) {
         if (requestId !== latestRequest) return;
         showError(ticketState, 'Could not load tickets.', error, loadTickets);
+    }
+}
+
+async function exportTickets(event) {
+    // Use the filters that produced the visible rows, even if the search box has changed.
+    const filters = appliedFilters;
+    if (!filters || exportButton.disabled || event.detail > 1) return;
+
+    exportButton.disabled = true;
+    exportState.textContent = 'Preparing CSV…';
+    try {
+        const { blob, filename, count } = await api.adminTickets.exportCsv(filters);
+        // Discard a download if another search started while it was being prepared.
+        if (filters !== appliedFilters) return;
+        if (count === 0) {
+            exportState.textContent = 'No tickets match the applied filters now. Run the search again to refresh the list.';
+            return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = el('a', { href: url, download: filename });
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        exportState.textContent = 'CSV download started for ' + count + (count === 1 ? ' ticket.' : ' tickets.');
+    } catch (error) {
+        if (filters !== appliedFilters) return;
+        showError(exportState, 'Could not export tickets.', error, exportTickets);
+    } finally {
+        if (filters === appliedFilters) exportButton.disabled = false;
     }
 }
 
@@ -143,6 +180,7 @@ if ((await navbarReady).allowed) {
     });
     statusFilter.addEventListener('change', loadTickets);
     categoryFilter.addEventListener('change', loadTickets);
+    exportButton.addEventListener('click', exportTickets);
     document.querySelector('#clearTicketFilters').addEventListener('click', () => {
         filterForm.reset();
         loadTickets();
@@ -154,7 +192,10 @@ if ((await navbarReady).allowed) {
 }
 
 // Recheck the session before showing private data on browser Back.
-window.addEventListener('pagehide', () => { document.querySelector('main').hidden = true; });
+window.addEventListener('pagehide', () => {
+    appliedFilters = null;
+    document.querySelector('main').hidden = true;
+});
 window.addEventListener('pageshow', event => {
     if (event.persisted) location.reload();
 });

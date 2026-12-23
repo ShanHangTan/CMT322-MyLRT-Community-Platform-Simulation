@@ -554,3 +554,142 @@ test('status-only and category-only saves preserve replies in the owner tracker 
         byCategory: { noise: 0, dust: 0, access: 0, safety: 1 }
     });
 });
+
+const csvHeader = '"Ticket Reference","Category","Location","Description","Status","Submitted Date","Last Updated Date"\r\n';
+
+async function exportCsv(expectedCount, filters = {}) {
+    const query = new URLSearchParams(filters).toString();
+    const response = await get(query ? 'export-csv?' + query : 'export-csv', admin);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^text\/csv;\s*charset=utf-8$/i);
+    assert.match(response.headers.get('content-disposition'), /^attachment; filename="?myLRT-tickets-\d{4}-\d{2}-\d{2}\.csv"?$/);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(response.headers.get('x-ticket-count'), String(expectedCount));
+
+    // Read bytes because response.text() would remove the UTF-8 BOM.
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+    const csv = bytes.toString('utf8', 3);
+    assert.ok(csv.startsWith(csvHeader));
+    return csv.slice(csvHeader.length);
+}
+
+test('CSV export rejects visitors and members without sending a download', async () => {
+    for (const [cookie, status] of [[undefined, 401], [member, 403]]) {
+        const response = await get('export-csv', cookie);
+        assert.equal(response.status, status);
+        assert.equal(response.headers.has('content-disposition'), false);
+        assert.equal(typeof (await response.json()).error, 'string');
+    }
+});
+
+test('CSV export rejects invalid and malformed filters with JSON errors', async () => {
+    for (const query of [
+        'status=closed', 'category=other', 'search=a&search=b', 'category[]=dust',
+        'unknown=1', 'search=a%00b', 'search=' + 'a'.repeat(201)
+    ]) {
+        const response = await get('export-csv?' + query, admin);
+        assert.equal(response.status, 400, query);
+        assert.equal(response.headers.has('content-disposition'), false);
+        assert.equal(typeof (await response.json()).error, 'string');
+    }
+});
+
+test('CSV contains only the header for an empty database or no matches', async () => {
+    assert.equal(await exportCsv(0), '');
+    await addTicket({ category: 'dust', status: 'submitted' });
+    assert.equal(await exportCsv(0, { status: 'resolved' }), '');
+});
+
+test('the dashboard client accepts the server attachment and preserves the CSV bytes', async t => {
+    const { api } = await import('../public/js/core/api.js');
+    const match = await addTicket({ category: 'noise', status: 'submitted', location: 'Gate #2 & ramp' });
+    await addTicket({ category: 'noise', status: 'resolved' });
+    const localFetch = fetch;
+    t.mock.method(globalThis, 'fetch', path => localFetch(app.url + path, { headers: { cookie: admin } }));
+
+    const { blob, count, filename } = await api.adminTickets.exportCsv({ search: '#2 & ramp' });
+    assert.equal(count, 1);
+    assert.match(filename, /^myLRT-tickets-\d{4}-\d{2}-\d{2}\.csv$/);
+    const csv = Buffer.from(await blob.arrayBuffer()).toString('utf8');
+    assert.ok(csv.startsWith('\uFEFF' + csvHeader + '"' + match.reference_no + '",'));
+});
+
+test('the dashboard client rejects a login page even with an HTTP 200 response', async t => {
+    const { api } = await import('../public/js/core/api.js');
+    t.mock.method(globalThis, 'fetch', async () => new Response('<html>Login</html>', {
+        headers: { 'Content-Type': 'text/html' }
+    }));
+    await assert.rejects(api.adminTickets.exportCsv(), { status: 502 });
+});
+
+test('CSV and dashboard return the same references in submission time and ticket number order', async () => {
+    const common = { category: 'noise', status: 'under_review', location: 'Gate 5' };
+    const first = await addTicket({ ...common, description: 'Construction work. '.repeat(10) + 'Broken fencing.' });
+    const second = await addTicket({ ...common, owner: 'Ben', category: 'dust' });
+    const third = await addTicket({ ...common, status: 'resolved' });
+    const older = await addTicket({ ...common, location: 'Komtar', createdAt: '2026-12-01T09:00:00Z' });
+
+    for (const [filters, matches] of [
+        [{}, [third, second, first, older]],
+        [{ search: '#' + first.reference_no.toLowerCase() }, [first]],
+        [{ search: second.reference_no }, [second]],
+        [{ search: '  GATE  ' }, [third, second, first]],
+        [{ search: 'fencing' }, [first]],
+        [{ status: 'under_review' }, [second, first, older]],
+        [{ category: 'noise' }, [third, first, older]],
+        [{ search: 'Gate', status: 'under_review', category: 'noise' }, [first]]
+    ]) {
+        const expected = matches.map(row => row.reference_no);
+        assert.deepEqual(await matchingReferences(filters), expected);
+        const csv = await exportCsv(expected.length, filters);
+        const references = [...csv.matchAll(/^"(TK-\d+)",/gm)].map(match => match[1]);
+        assert.deepEqual(references, expected);
+    }
+});
+
+test('CSV exports exactly seven fields with Malaysian dates, readable labels and full multilingual text', async () => {
+    const createdAt = '2026-12-15T16:05:00Z';
+    const updatedAt = '2026-12-17T07:45:00Z';
+    const text = 'Jalan ditutup, sila semak. '.repeat(8) + '\n道路封闭\r\nசாலை மூடப்பட்டது';
+    const row = await addTicket({
+        category: 'dust', status: 'under_review', createdAt, updatedAt,
+        location: 'Komtar, "Gate A"', description: text, imageUrl: '/uploads/tickets/private.png'
+    });
+    const dates = new Intl.DateTimeFormat('en-MY', {
+        timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'
+    });
+    const expected = [
+        `"${row.reference_no}"`, '"Dust & Air Quality"', '"Komtar, ""Gate A"""', `"${text}"`,
+        '"Under Review"', `"${dates.format(new Date(createdAt))}"`, `"${dates.format(new Date(updatedAt))}"`
+    ].join(',') + '\r\n';
+    assert.equal(await exportCsv(1), expected);
+});
+
+test('CSV neutralizes formula prefixes in both location and description, including hidden prefixes', async () => {
+    const risky = ['=1+1', '+2', '-3', '@name', '  =4', '\x01 +5', '\ttext', '\rtext', '\ntext', '＝6', '＋7', '－8', '＠name'];
+    for (const value of risky) {
+        await addTicket({ category: 'noise', status: 'submitted', location: value, description: value });
+    }
+    const csv = await exportCsv(risky.length);
+    for (const value of risky) {
+        assert.ok(csv.includes(`,"'${value}","'${value}",`), JSON.stringify(value));
+    }
+});
+
+test('CSV reflects saved changes while excluding private fields and leaving tickets and history unchanged', async () => {
+    const { id } = await addTicket({
+        category: 'access', status: 'submitted', location: '=Gate 2', imageUrl: '/uploads/tickets/private.png'
+    });
+    const { ticket } = await getAsAdmin('tickets/' + id);
+    const saved = await save(ticket, { status: 'resolved', category: 'safety', reply: 'Private reply' });
+    const totals = await getAsAdmin('analytics');
+    const csv = await exportCsv(1, { category: 'safety', status: 'resolved' });
+    assert.ok(csv.includes(`"Safety Hazard","'=Gate 2"`));
+    assert.ok(csv.includes('"Resolved"'));
+    for (const field of [id, ticket.imageUrl, 'Private reply', 'Aina', 'Admin']) {
+        assert.equal(csv.includes(field), false);
+    }
+    assert.deepEqual(await getAsAdmin('tickets/' + id), { ticket: saved });
+    assert.deepEqual(await getAsAdmin('analytics'), totals);
+});
