@@ -209,11 +209,12 @@ const httpBackend = {
         async categories() {
             return (await request('GET', '/feedback/categories')).categories;
         },
-        async submit({ category, location, description, photoFile = null }) {
+        async submit({ category, location, description, photoFile = null, expectedUserId = '' }) {
             const formData = new FormData();
             formData.append('category', category);
             formData.append('location', location);
             formData.append('description', description);
+            if (expectedUserId) formData.append('expectedUserId', expectedUserId);
             if (photoFile) formData.append('photo', photoFile);
             return (await request('POST', '/feedback', { formData })).ticket;
         }

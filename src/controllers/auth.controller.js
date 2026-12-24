@@ -8,6 +8,7 @@ import { loginSchema, registerSchema, forgotQuestionSchema, resetPasswordSchema 
 import { parseOrThrow } from '../utils/validation.js';
 import { regenerateSession, destroySession } from '../utils/session.js';
 import { generateToken } from '../middleware/csrf.js';
+import { env } from '../config/env.js';
 
 /** GET /api/auth/csrf-token -> { csrfToken } */
 export function csrfToken(req, res) {
@@ -67,6 +68,11 @@ export async function resetPassword(req, res) {
 /** POST /api/auth/logout -> 204. Deletes the session row and the cookie. */
 export async function logout(req, res) {
     await destroySession(req);
-    res.clearCookie('mylrt.sid');
+    res.clearCookie('mylrt.sid', {
+        httpOnly: true,
+        secure: env.isProduction,
+        sameSite: 'lax',
+        path: '/'
+    });
     res.status(204).end();
 }

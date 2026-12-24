@@ -29,6 +29,27 @@ export async function updatePasswordHash(id, passwordHash) {
 }
 
 /**
+ * Atomically update a user's password hash and revoke all of their active sessions
+ * in one PostgreSQL statement so a failure cannot leave a partial reset.
+ */
+export async function updatePasswordAndRevokeSessions(id, passwordHash) {
+    await query(
+        `with updated_user as (
+            update public.users
+               set password_hash = $2
+             where id = $1
+            returning id
+         ),
+         revoked_sessions as (
+            delete from public.session
+             where sess -> 'user' ->> 'id' = (select id::text from updated_user)
+         )
+         select id from updated_user`,
+        [id, passwordHash]
+    );
+}
+
+/**
  * Used by registration. "role" is NOT in the insert, so the database default ('member')
  * is always used: nobody can make themselves an admin by registering.
  * A duplicate email makes Postgres throw error code 23505 (unique_violation).
