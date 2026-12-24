@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test tests/tracking.test.js tests/feedback.test.js",
+    "test": "node --test tests/tracking.test.js tests/feedback.test.js tests/admin-ticket.test.js",
     "test:feedback": "node --test tests/feedback.test.js",
     "preview:tracker": "node tests/preview.js"
   },

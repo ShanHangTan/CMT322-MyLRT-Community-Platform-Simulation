@@ -28,7 +28,7 @@ const PAGES = {
     tracker:       { href: 'tracker.html', label: 'Track Ticket' },
     adminPanel:    { href: 'admin-monitoring.html', label: 'Admin Panel' },
     analytics:     { href: 'admin-monitoring.html', label: 'Analytics' },
-    tickets:       { href: 'admin-ticket.html', label: 'Manage Tickets' },
+    tickets:       { href: 'admin-monitoring.html#reports-heading', label: 'Manage Tickets' },
     announcements: { href: 'admin-announcement.html', label: 'Publish Updates' },
     publicSite:    { href: 'dashboard.html', label: 'Public Site' }
 };

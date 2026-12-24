@@ -18,6 +18,11 @@
  *   GET    /api/admin/announcements        -> { announcements: [...] }   (admin, all statuses)
  *   POST   /api/admin/announcements        multipart/form-data           (admin)
  *   PUT    /api/admin/announcements/:id    multipart/form-data           (admin)
+ *   GET    /api/admin/analytics            -> { analytics }              (admin)
+ *   GET    /api/admin/tickets              -> { tickets: [...] }         (admin, optional search, status and category)
+ *   GET    /api/admin/export-csv           -> CSV download               (admin, same ticket filters)
+ *   GET    /api/admin/tickets/:id          -> { ticket }                (admin, includes history)
+ *   PATCH  /api/admin/tickets/:id          -> { ticket }                (admin, includes updated history)
  *   GET    /api/feedback/categories        -> { categories: [...] }      (member)
  *   POST   /api/feedback                   multipart/form-data           (member) -> 201 { ticket }
  */
@@ -29,9 +34,14 @@ import { mockBackend } from './mock-backend.js';
 
 let csrfTokenPromise = null;
 
-/** Fetch the CSRF token once and reuse it. The server checks it on every POST/PUT/DELETE. */
+/** Reuse the CSRF token for writes. A failed token request can be retried. */
 function getCsrfToken() {
-    csrfTokenPromise ??= request('GET', '/auth/csrf-token').then(data => data.csrfToken);
+    csrfTokenPromise ??= request('GET', '/auth/csrf-token')
+        .then(data => data.csrfToken)
+        .catch(error => {
+            csrfTokenPromise = null;
+            throw error;
+        });
     return csrfTokenPromise;
 }
 
@@ -41,8 +51,8 @@ function getCsrfToken() {
  * - Non-GET requests carry the X-CSRF-Token header.
  * - Errors become ApiError with the server's message.
  */
-async function request(method, path, { json, formData } = {}) {
-    const headers = { Accept: 'application/json' };
+async function request(method, path, { json, formData, csv = false } = {}) {
+    const headers = { Accept: csv ? 'text/csv' : 'application/json' };
     let body;
 
     if (json !== undefined) {
@@ -63,6 +73,8 @@ async function request(method, path, { json, formData } = {}) {
         throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.');
     }
 
+    // CSV errors still use the normal JSON error handler.
+    if (csv && response.ok) return response;
     const data = response.status === 204 ? null : await response.json().catch(() => null);
 
     if (!response.ok) {
@@ -84,6 +96,11 @@ function toFormData(payload) {
         }
     }
     return formData;
+}
+
+function ticketQuery(filters) {
+    const params = new URLSearchParams(filters).toString();
+    return params ? '?' + params : '';
 }
 
 const httpBackend = {
@@ -126,6 +143,44 @@ const httpBackend = {
         },
         async details(reference) {
             return (await request('GET', '/tickets/' + encodeURIComponent(reference))).ticket;
+        }
+    },
+
+    adminTickets: {
+        async analytics() {
+            return (await request('GET', '/admin/analytics')).analytics;
+        },
+        async list(filters = {}) {
+            return (await request('GET', '/admin/tickets' + ticketQuery(filters))).tickets;
+        },
+        async exportCsv(filters = {}) {
+            const response = await request('GET', '/admin/export-csv' + ticketQuery(filters), { csv: true });
+            const type = response.headers.get('Content-Type');
+            const disposition = response.headers.get('Content-Disposition');
+            const filename = /^attachment;\s*filename=("?)(myLRT-tickets-\d{4}-\d{2}-\d{2}\.csv)\1$/i.exec(disposition)?.[2];
+            const count = response.headers.get('X-Ticket-Count');
+            if (response.status !== 200 || !/^text\/csv;\s*charset=utf-8$/i.test(type) || !filename || !/^\d+$/.test(count)) {
+                throw new ApiError(502, 'Invalid CSV response.');
+            }
+            // Keep the original bytes, including the UTF-8 marker used by Excel.
+            const blob = await response.blob();
+            if (!blob.size) throw new ApiError(502, 'The CSV file was empty.');
+            return { blob, filename, count: Number(count) };
+        },
+        async details(id) {
+            return (await request('GET', '/admin/tickets/' + encodeURIComponent(id))).ticket;
+        },
+        async update(id, changes, expectedAdminId) {
+            // Another tab may have signed in as a different admin since this page opened.
+            // Check after obtaining the session's token so a later switch also fails CSRF.
+            if (expectedAdminId) {
+                await getCsrfToken();
+                const active = await httpBackend.auth.me();
+                if (active?.role !== 'admin' || active.id !== expectedAdminId) {
+                    throw new ApiError(401, 'Your session has changed. Please sign in again.');
+                }
+            }
+            return (await request('PATCH', '/admin/tickets/' + encodeURIComponent(id), { json: changes })).ticket;
         }
     },
 
