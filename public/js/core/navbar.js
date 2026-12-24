@@ -61,11 +61,19 @@ function navItem(key, activeKey) {
 async function signOut(button) {
     button.disabled = true;
     try {
-        await api.auth.logout();
+        try {
+            await api.auth.logout();
+        } catch (error) {
+            // A stale CSRF token (403) clears the cached token in api.js; retry once with a fresh token.
+            if (error.status === 403) await api.auth.logout();
+            else throw error;
+        }
+        window.location.href = 'login.html?signedOut=1';
     } catch (error) {
         console.warn('Sign out failed:', error);
+        button.disabled = false;
+        window.alert('Could not sign out. Your session may still be active—please check your connection and try again.');
     }
-    window.location.href = 'login.html?signedOut=1';
 }
 
 function renderNavbar(host, { variant, active, user }) {

@@ -5,7 +5,6 @@
 import { createHmac } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import * as users from '../repositories/user.repository.js';
-import { deleteAllSessionsOfUser } from '../repositories/session.repository.js';
 import { env } from '../config/env.js';
 import { toPublicUser } from '../utils/mappers.js';
 import { HttpError } from '../utils/http-error.js';
@@ -84,6 +83,5 @@ export async function resetPasswordWithAnswer({ email, answer, newPassword }) {
             { field: 'answer' });
     }
 
-    await users.updatePasswordHash(user.id, await bcrypt.hash(newPassword, BCRYPT_COST));
-    await deleteAllSessionsOfUser(user.id); // sign out everywhere: whoever was using the old password is out
+    await users.updatePasswordAndRevokeSessions(user.id, await bcrypt.hash(newPassword, BCRYPT_COST));
 }

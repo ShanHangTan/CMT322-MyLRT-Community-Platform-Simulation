@@ -29,7 +29,7 @@
             <div class="alert alert-success small" id="loginInfo" role="status" hidden></div>
             <div class="alert alert-danger small" id="loginError" role="alert" hidden></div>
 
-            <form id="loginForm" novalidate>
+            <form id="loginForm" method="post" novalidate>
                 <div class="mb-3">
                     <label for="email" class="form-label">Email address</label>
                     <input type="email" class="form-control" id="email" name="email" autocomplete="username" required maxlength="254" placeholder="name@example.com">
@@ -52,7 +52,7 @@
                 </div>
 
                 <div class="d-grid gap-3">
-                    <button type="submit" class="btn btn-primary btn-lg" id="loginBtn">Log In</button>
+                    <button type="submit" class="btn btn-primary btn-lg" id="loginBtn" disabled>Log In</button>
                     <a href="dashboard.html" class="btn btn-outline-secondary">Continue as public visitor</a>
                 </div>
             </form>

@@ -30,8 +30,11 @@ function showDemoAccounts() {
     document.getElementById('demoAccounts').hidden = false;
 }
 
+let ready = false;
+
 async function onSubmit(event) {
     event.preventDefault();
+    if (!ready) return;
     showError('');
     form.classList.add('was-validated');
     if (!form.checkValidity()) return;
@@ -77,7 +80,9 @@ async function init() {
 
     setupPasswordToggles();
     showDemoAccounts();
-    form.addEventListener('submit', onSubmit);
+    ready = true;
+    submitBtn.disabled = false;
 }
 
+form.addEventListener('submit', onSubmit);
 init();

@@ -442,9 +442,79 @@ test('logout destroys session row and blocks subsequent feedback requests', asyn
         }
     });
     assert.equal(logoutRes.status, 204);
+    const clearedCookie = logoutRes.headers.get('set-cookie') || '';
+    assert.match(clearedCookie, /mylrt\.sid=/i);
+    assert.match(clearedCookie, /HttpOnly/i);
+    assert.match(clearedCookie, /SameSite=Lax/i);
 
     const afterLogoutRes = await fetch(`${baseUrl}/api/feedback/categories`, {
         headers: { cookie: member.cookie }
     });
     assert.equal(afterLogoutRes.status, 401);
+});
+
+test('feedback rejects mismatched expectedUserId when another account signed in elsewhere (409)', async () => {
+    const member = await signIn('aisyah@example.org', 'Member@123');
+    const form = new FormData();
+    form.append('category', 'noise');
+    form.append('location', 'Jalan Macalister');
+    form.append('description', 'Checking stale tab rejection when active account changes.');
+    form.append('expectedUserId', adminUser.id);
+
+    const res = await fetch(`${baseUrl}/api/feedback`, {
+        method: 'POST',
+        headers: {
+            cookie: member.cookie,
+            'X-CSRF-Token': member.csrfToken
+        },
+        body: form
+    });
+    assert.equal(res.status, 409);
+});
+
+test('password reset atomically updates password and revokes active sessions', async () => {
+    const csrf = await startCsrfSession();
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+        method: 'POST',
+        headers: {
+            cookie: csrf.cookie,
+            'X-CSRF-Token': csrf.csrfToken,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            fullName: 'Reset Tester',
+            email: 'reset-tester@example.org',
+            password: 'Old@Password1',
+            securityQuestion: 'FIRST_PET',
+            securityAnswer: 'Comel'
+        })
+    });
+    assert.equal(regRes.status, 201);
+    const activeSessionCookie = readCookie(regRes, csrf.cookie);
+
+    const anonCsrf = await startCsrfSession();
+    const resetRes = await fetch(`${baseUrl}/api/auth/forgot-password/reset`, {
+        method: 'POST',
+        headers: {
+            cookie: anonCsrf.cookie,
+            'X-CSRF-Token': anonCsrf.csrfToken,
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            email: 'reset-tester@example.org',
+            answer: 'comel',
+            newPassword: 'New@Password2'
+        })
+    });
+    assert.equal(resetRes.status, 200);
+
+    // Previously active session must have been revoked atomically
+    const revokedCheck = await fetch(`${baseUrl}/api/feedback/categories`, {
+        headers: { cookie: activeSessionCookie }
+    });
+    assert.equal(revokedCheck.status, 401);
+
+    // New password works
+    const relogin = await signIn('reset-tester@example.org', 'New@Password2');
+    assert.equal(relogin.user.email, 'reset-tester@example.org');
 });

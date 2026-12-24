@@ -41,7 +41,7 @@
                     <div class="card-body p-0">
                         <div class="alert alert-danger small mb-4" id="feedbackError" role="alert" hidden></div>
 
-                        <form id="feedback-form" novalidate>
+                        <form id="feedback-form" method="post" novalidate>
 
                             <div class="section-block">
                                 <h2 class="section-title"><span class="step">1</span>Your details</h2>
@@ -129,7 +129,7 @@
                             </div>
 
                             <div class="d-grid mt-5">
-                                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn" disabled>
                                     <i class="bi bi-send me-2" aria-hidden="true"></i>Submit report
                                 </button>
                             </div>

@@ -41,6 +41,7 @@ const FIELD_MAP = {
 };
 
 let previewObjectUrl = null;
+let activeUser = null;
 
 function showError(message) {
     errorBox.textContent = message;
@@ -148,6 +149,7 @@ async function loadCategories() {
 
 async function onSubmit(event) {
     event.preventDefault();
+    if (!activeUser) return;
     showError('');
 
     locationInput.value = locationInput.value.trim();
@@ -166,7 +168,8 @@ async function onSubmit(event) {
             category: categorySelect.value,
             location: locationInput.value,
             description: descriptionInput.value,
-            photoFile: photoInput.files[0] || null
+            photoFile: photoInput.files[0] || null,
+            expectedUserId: activeUser.id
         });
 
         try {
@@ -204,6 +207,7 @@ async function init() {
     const { user, allowed } = await navbarReady;
     if (!allowed || !user) return;
 
+    activeUser = user;
     fullNameInput.value = user.fullName || '';
     emailInput.value = user.email || '';
     updateDescriptionCounter();
@@ -227,7 +231,8 @@ async function init() {
         clearPreview();
     });
     window.addEventListener('pagehide', clearPreview);
-    form.addEventListener('submit', onSubmit);
+    submitBtn.disabled = false;
 }
 
+form.addEventListener('submit', onSubmit);
 init();
